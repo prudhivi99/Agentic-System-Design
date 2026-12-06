@@ -68,6 +68,8 @@ Common tool types:
 
 ## 4. Memory 🗂️
 
+> 📚 Full explanation: [Short-term memory](../04-context-engineering/02-short-term-memory.md) and [Long-term memory](../04-context-engineering/03-long-term-memory.md).
+
 ```
  Short-term memory                     Long-term memory
  ─────────────────                     ────────────────

@@ -1664,7 +1664,201 @@ def what_is_a_fact():
     svg(W, H, b, "what-is-a-fact", "03-graph-rag", "A fact has three parts: subject, predicate, object. 'Alice works at Acme' becomes Alice WORKS_AT Acme; a line of our code becomes TaskService.complete_task CALLS AuthService.get_current_user.")
 
 
+# ---------------------------------------------------------------------------
+# Diagrams: context engineering (docs/concepts/04-context-engineering)
+# ---------------------------------------------------------------------------
+CE = "04-context-engineering"
+
+
+def context_window():
+    W, H = 1100, 480
+    b = title(W, "The context window: everything the LLM sees in one call", "A fixed-size box. Everything below must fit, and every piece costs tokens.")
+    parts = [("System prompt", 150, PURPLE, "role + rules"), ("Tools", 140, ORANGE, "definitions"),
+             ("Memory / history", 220, PINK, "earlier messages"), ("Retrieved docs", 210, BLUE, "RAG chunks"),
+             ("User query", 130, YELLOW, "this question")]
+    x = 60
+    b += f'<rect x="50" y="160" width="1000" height="110" rx="12" fill="none" stroke="{INK}" stroke-width="3"/>'
+    for name, w, col, sub in parts:
+        b += f'<rect x="{x}" y="170" width="{w - 8}" height="90" rx="8" fill="{col}" stroke="{INK}" stroke-width="1.4"/>'
+        b += t(x + (w - 8) / 2, 212, name, size=14.5, weight=800, anchor="middle")
+        b += t(x + (w - 8) / 2, 236, sub, size=12, anchor="middle", color=SOFT)
+        x += w
+    b += f'<rect x="{x}" y="170" width="{1040 - x}" height="90" rx="8" fill="#FFFFFF" stroke="#00000030" stroke-dasharray="6 5"/>'
+    b += t((x + 1040) / 2, 220, "space left", size=13, anchor="middle", color=SOFT, italic=True)
+    b += t(550, 150, "← context window (e.g. 128,000 tokens) →", size=13.5, weight=700, anchor="middle", color=SOFT)
+    probs = [(cross, "Too big", "doesn't fit"), (warn, "Too long", "the middle gets lost"), (warn, "Too much", "more cost + latency")]
+    for i, (mark, h, s) in enumerate(probs):
+        cx = 200 + i * 350
+        b += mark(cx - 70, 330, 0.85)
+        b += t(cx - 45, 336, h, size=16, weight=800)
+        b += t(cx - 45, 360, s, size=13.5, color=SOFT)
+    b += note(150, 400, 800, 52, YELLOW, rot=-0.3, tape=False)
+    b += t(550, 432, "Context engineering = choosing WHAT goes in this box, HOW MUCH, and in WHAT ORDER.", size=15.5, weight=800, anchor="middle")
+    svg(W, H, b, "context-window", CE, "The context window holds the system prompt, tools, memory, retrieved documents and the user query; it has a fixed size, and too much content doesn't fit, gets lost in the middle, and costs more.")
+
+
+def lost_in_the_middle():
+    W, H = 1100, 480
+    b = title(W, "Lost in the middle", "LLMs use the START and END of a long context best. The middle gets overlooked.")
+    x0, y0, w, h = 140, 140, 820, 240
+    b += f'<path d="M{x0},{y0 + h} h{w}" stroke="{INK}" stroke-width="2"/><path d="M{x0},{y0 + h} v{-h}" stroke="{INK}" stroke-width="2"/>'
+    b += t(x0 + w / 2, y0 + h + 32, "position of the information in the prompt →", size=13.5, anchor="middle", color=SOFT)
+    b += t(x0 - 15, y0 + 20, "how well", size=12.5, anchor="end", color=SOFT)
+    b += t(x0 - 15, y0 + 38, "it's used", size=12.5, anchor="end", color=SOFT)
+    b += (f'<path d="M{x0 + 20},{y0 + 25} C{x0 + 200},{y0 + 200} {x0 + 620},{y0 + 200} {x0 + w - 20},{y0 + 40}" '
+          f'fill="none" stroke="{ACCENT}" stroke-width="5" stroke-linecap="round"/>')
+    b += note(x0 + 5, y0 - 5, 190, 62, GREEN, rot=-1, tape=False)
+    b += t(x0 + 100, y0 + 22, "start: used well", size=14, weight=800, anchor="middle")
+    b += t(x0 + 100, y0 + 44, "(primacy effect)", size=12.5, anchor="middle", color=SOFT)
+    b += note(x0 + w - 200, y0 - 5, 200, 62, GREEN, rot=1, tape=False)
+    b += t(x0 + w - 100, y0 + 22, "end: used well", size=14, weight=800, anchor="middle")
+    b += t(x0 + w - 100, y0 + 44, "(recency effect)", size=12.5, anchor="middle", color=SOFT)
+    b += note(x0 + w / 2 - 110, y0 + 165, 220, 52, PINK, rot=0, tape=False)
+    b += t(x0 + w / 2, y0 + 197, "middle: often missed", size=14, weight=800, anchor="middle", color=BAD)
+    b += t(W / 2, 455, "Fix: put the most important information FIRST or LAST, and keep the context short.", size=15, weight=800, anchor="middle")
+    svg(W, H, b, "lost-in-the-middle", CE, "A U-shaped curve: information at the start (primacy effect) and end (recency effect) of a long prompt is used well, information in the middle is often missed.")
+
+
+def context_techniques():
+    W, H = 1100, 470
+    b = title(W, "5 ways to engineer the context", "Each one changes what goes into the context window.")
+    cards = [(BLUE, "Expansion", "ADD what's missing", ["retrieve docs (RAG),", "memory, tool results"]),
+             (GREEN, "Selection", "PICK the relevant", ["top k chunks,", "only the right tools"]),
+             (YELLOW, "Compression", "SHRINK it", ["summarize history,", "short tool outputs"]),
+             (PINK, "Pruning", "REMOVE what's bad", ["duplicates, stale,", "irrelevant, old"]),
+             (PURPLE, "Ordering", "ARRANGE it", ["important first", "or last"])]
+    for i, (col, name, what, ex) in enumerate(cards):
+        x = 40 + i * 207
+        b += note(x, 130, 190, 270, col, rot=(-0.8, 0.6, -0.5, 0.7, -0.6)[i])
+        b += badge(x + 26, 158, i + 1, r=14)
+        b += t(x + 95, 205, name, size=19, weight=800, anchor="middle")
+        b += t(x + 95, 235, what, size=13.5, weight=800, anchor="middle", color=ACCENT)
+        b += t(x + 95, 290, ex, size=13.5, anchor="middle")
+    b += t(W / 2, 440, "Goal: the SMALLEST context that still contains everything the LLM needs, in the best order.", size=15, weight=800, anchor="middle")
+    svg(W, H, b, "context-techniques", CE, "Five context engineering techniques: expansion adds missing information, selection picks the relevant, compression shrinks, pruning removes duplicates and stale data, ordering puts important information first or last.")
+
+
+def stateless_llm():
+    W, H = 1100, 460
+    b = title(W, "LLMs are stateless: your app must resend the history", "The LLM remembers nothing between calls. 'Memory' is the app sending earlier messages again.")
+    calls = [("Call 1", ["You: My name is Asha."], "Nice to meet you, Asha!"),
+             ("Call 2", ["You: My name is Asha.", "AI: Nice to meet you…", "You: What's my name?"], "Your name is Asha."),
+             ("Call 2, no history", ["You: What's my name?"], "I don't know your name.")]
+    for i, (name, msgs, reply) in enumerate(calls):
+        x = 40 + i * 350
+        col = GREEN if i < 2 else PINK
+        b += note(x, 130, 320, 260, col, rot=(-0.6, 0.5, -0.4)[i])
+        b += t(x + 20, 165, name, size=17, weight=800)
+        b += t(x + 20, 190, "sent to the LLM:", size=12.5, color=SOFT)
+        for j, m in enumerate(msgs):
+            b += f'<rect x="{x + 18}" y="{200 + j * 38}" width="284" height="30" rx="6" fill="#FFFFFF" stroke="#00000020"/>'
+            b += t(x + 28, 220 + j * 38, m, size=12.5, font=MONO)
+        b += t(x + 20, 345, "LLM replies:", size=12.5, color=SOFT)
+        b += t(x + 20, 368, f'"{reply}"', size=13.5, weight=800, color=BAD if i == 2 else INK)
+    b += t(W / 2, 430, "The history is just a LIST of messages. Where you keep that list is the memory question.", size=15, weight=800, anchor="middle")
+    svg(W, H, b, "stateless-llm", CE, "Three calls: with the earlier messages resent, the LLM knows the user's name; without the history, it doesn't. The LLM is stateless and the app keeps the message list.")
+
+
+def stm_vs_ltm():
+    W, H = 1100, 520
+    b = title(W, "Short-term vs. long-term memory", "Like a chat app: one memory per chat, and one that spans all chats.")
+    b += f'<rect x="60" y="130" width="560" height="320" rx="14" fill="#FFFFFF" stroke="{INK}" stroke-width="2"/>'
+    b += f'<rect x="60" y="130" width="170" height="320" rx="14" fill="#F3F4F6" stroke="{INK}" stroke-width="2"/>'
+    b += t(145, 158, "chats", size=13, weight=800, anchor="middle", color=SOFT)
+    chats = ["AI project", "C++ project", "fitness", "skincare"]
+    for i, c in enumerate(chats):
+        y = 172 + i * 58
+        b += f'<rect x="72" y="{y}" width="146" height="44" rx="8" fill="{YELLOW if i == 0 else "#FFFFFF"}" stroke="#00000025"/>'
+        b += t(145, y + 28, c, size=13.5, weight=700 if i == 0 else 400, anchor="middle")
+    b += t(425, 160, '"AI project" chat', size=14, weight=800, anchor="middle")
+    for j, m in enumerate(["You: I use LangChain.", "AI: Great, then…", "You: Add a BM25 retriever", "AI: Here's how…"]):
+        b += f'<rect x="250" y="{178 + j * 46}" width="350" height="36" rx="6" fill="{PINK if j % 2 == 0 else BLUE}" stroke="#00000015"/>'
+        b += t(262, 201 + j * 46, m, size=13, font=MONO)
+    b += note(250, 375, 350, 60, PINK, rot=0, tape=False)
+    b += t(425, 400, "SHORT-TERM memory (STM)", size=14.5, weight=800, anchor="middle")
+    b += t(425, 422, "within ONE chat / session / thread", size=12.5, anchor="middle")
+    b += note(680, 140, 370, 300, GREEN, rot=0.6)
+    b += t(865, 180, "LONG-TERM memory (LTM)", size=17, weight=800, anchor="middle")
+    b += t(865, 204, "ACROSS all chats", size=13.5, weight=700, anchor="middle", color=SOFT)
+    b += t(705, 245, ["• prefers Python + LangChain", "• is learning Agentic AI", "• likes short answers", "• timezone: India"], size=14.5)
+    b += t(865, 400, "extracted from chats, saved in a DB,", size=12.5, anchor="middle", color=SOFT)
+    b += t(865, 420, "loaded into ANY chat", size=12.5, anchor="middle", color=SOFT)
+    b += arrow(630, 300, 675, 300)
+    b += t(W / 2, 485, "Both can live in RAM (lost on restart) or be persisted (SQLite, Postgres, vector DB…).", size=14.5, weight=700, anchor="middle")
+    svg(W, H, b, "stm-vs-ltm", CE, "A chat app: short-term memory is the message history within one chat thread; long-term memory holds facts about the user extracted across all chats and loaded into any chat.")
+
+
+def history_strategies():
+    W, H = 1100, 600
+    b = title(W, "Keeping a long chat history small", "1,000 messages don't fit (and cost too much). Three common fixes.")
+    rows = [(PINK, "1  Sliding window", "keep only the last N messages",
+             "lost: everything older ✗", 0),
+            (YELLOW, "2  Summarize", "an LLM turns old messages into a summary",
+             "extra LLM call; may drop key facts ⚠", 1),
+            (GREEN, "3  Summary + sliding window", "summary of the old part + last N messages word for word",
+             "the common choice ✓", 2)]
+    for i, (col, head, sub, verdict, kind) in enumerate(rows):
+        y = 125 + i * 150
+        b += note(40, y, 1020, 130, col, rot=0, tape=False)
+        b += t(65, y + 32, head, size=18, weight=800)
+        b += t(65, y + 56, sub, size=13.5, color=SOFT)
+        b += t(1035, y + 32, verdict, size=13.5, weight=800, anchor="end", color=GOOD if kind == 2 else (BAD if kind == 0 else "#B45309"))
+        # message strip
+        for j in range(12):
+            x = 65 + j * 58
+            old = j < 8
+            if kind == 0 and old:
+                b += f'<rect x="{x}" y="{y + 72}" width="50" height="38" rx="5" fill="#F3F4F6" stroke="#9CA3AF" stroke-dasharray="4 3"/>'
+                b += t(x + 25, y + 96, "✗", size=14, anchor="middle", color="#9CA3AF")
+            elif kind == 1 or (kind == 2 and old):
+                pass
+            else:
+                b += f'<rect x="{x}" y="{y + 72}" width="50" height="38" rx="5" fill="#FFFFFF" stroke="{INK}" stroke-width="1.3"/>'
+                b += t(x + 25, y + 96, f"m{j + 1}", size=12, anchor="middle", font=MONO)
+        if kind in (1, 2):
+            b += f'<rect x="65" y="{y + 72}" width="{458 if kind == 2 else 682}" height="38" rx="6" fill="#FFFFFF" stroke="{ACCENT}" stroke-width="2"/>'
+            b += t(65 + (229 if kind == 2 else 341), y + 96, "summary of m1–m8" if kind == 2 else "summary of m1–m12", size=13, weight=800, anchor="middle", color=ACCENT)
+            if kind == 1:
+                for j in range(8, 12):
+                    b += f'<rect x="{65 + j * 58}" y="{y + 72}" width="50" height="38" rx="5" fill="none" stroke="none"/>'
+        b += t(800, y + 96, "→ sent to the LLM" if True else "", size=13, color=SOFT, italic=True)
+    b += t(W / 2, 585, "Other ways: retrieve only the RELEVANT old messages (RAG over history), or let an LLM pick them.", size=14, weight=700, anchor="middle")
+    svg(W, H, b, "history-strategies", CE, "Three ways to shrink chat history: a sliding window keeps the last messages and loses older ones; summarizing replaces history with an LLM summary; summary plus sliding window keeps a summary of old messages and the last few verbatim.")
+
+
+def ltm_types():
+    W, H = 1100, 520
+    b = title(W, "Long-term memory: what to remember across chats", "Extract it from conversations, store it in a database, load it into future chats.")
+    cards = [(BLUE, "Preferences", "how the user likes things", '"prefers short answers"', "user preference"),
+             (GREEN, "Facts", "things that are true", '"works on an AI coding agent"', "semantic memory"),
+             (YELLOW, "Episodes", "what happened before", '"last week: BM25 bug fixed"', "episodic memory"),
+             (PURPLE, "Skills", "how to do something", '"steps to run module 04"', "procedural memory")]
+    for i, (col, name, what, ex, kind) in enumerate(cards):
+        x = 45 + i * 257
+        b += note(x, 130, 235, 230, col, rot=(-0.7, 0.6, -0.5, 0.7)[i])
+        b += t(x + 117, 175, name, size=19, weight=800, anchor="middle")
+        b += t(x + 117, 202, what, size=13.5, anchor="middle", color=SOFT)
+        b += t(x + 117, 260, ex, size=13, anchor="middle", italic=True)
+        b += t(x + 117, 330, kind, size=12.5, anchor="middle", color=SOFT, font=MONO)
+    flow = [("chat", PINK), ("LLM extracts", YELLOW), ("store (DB)", GREEN), ("load into new chat", BLUE)]
+    for i, (lbl, col) in enumerate(flow):
+        x = 120 + i * 240
+        b += f'<rect x="{x}" y="400" width="190" height="46" rx="23" fill="{col}" stroke="{INK}" stroke-width="1.6"/>'
+        b += t(x + 95, 429, lbl, size=14.5, weight=800, anchor="middle")
+        if i < 3:
+            b += arrow(x + 195, 423, x + 235, 423, width=2)
+    b += t(W / 2, 485, "Prune it too: delete stale or wrong memories, or they will mislead every future chat.", size=14, weight=700, anchor="middle")
+    svg(W, H, b, "ltm-types", CE, "Four kinds of long-term memory: preferences, facts (semantic), episodes (episodic) and skills (procedural); they are extracted from chats by an LLM, stored in a database and loaded into new chats.")
+
+
 if __name__ == "__main__":
+    context_window()
+    lost_in_the_middle()
+    context_techniques()
+    stateless_llm()
+    stm_vs_ltm()
+    history_strategies()
+    ltm_types()
     what_is_a_fact()
     code_graph_example()
     graph_rag_overview()
