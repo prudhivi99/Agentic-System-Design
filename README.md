@@ -64,6 +64,9 @@ topic linked to its doc, with ✅ / 🟡 / ⚪ status. Currently: **week 1, sect
 
 ## 🧪 Modules (code + experiments)
 
+All modules share one pipeline (load → chunk → index → search → LLM) and each changes one step.
+**Start with the side-by-side comparison: [modules/README](modules/README.md).**
+
 | # | Module | Notes | Code | Status |
 |---|--------|-------|------|--------|
 | 01 | RAG | [README](modules/01-rag/README.md) · [test cases](modules/01-rag/test_cases.md) | [1_semantic_rag.py](modules/01-rag/1_semantic_rag.py), [2_eval_rag.py](modules/01-rag/2_eval_rag.py) | 🟡 In progress |

@@ -7,6 +7,10 @@
 **Lexical RAG finds chunks by matching the exact words of the question (keyword search),
 ranked with the BM25 formula, instead of matching meaning with embeddings.**
 
+> 🧩 **Where this sits in the pipeline:** lexical RAG changes **steps 3–4 (the index)** and
+> **step 6 (the search)**. Loading, chunking and the LLM stay the same. See all four modules side
+> by side in [modules/README](../../../modules/README.md).
+
 ## Why do we need it?
 
 Semantic search matches **meaning**. That's great for everyday questions, but it's weak at

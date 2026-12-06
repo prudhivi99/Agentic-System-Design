@@ -7,6 +7,10 @@
 **Hybrid RAG is not one specific retrieval technique: it's a retrieval _architecture_ that
 runs several retrieval strategies and merges their results into one final context.**
 
+> 🧩 **Where this sits in the pipeline:** hybrid RAG changes **steps 3–4 (builds both indexes)**
+> and **step 6 (searches both, then merges)**. Loading, chunking and the LLM stay the same. See
+> all four modules side by side in [modules/README](../../../modules/README.md).
+
 ## Why do we need it?
 
 Every retriever has blind spots. Semantic search misses exact names; lexical search misses

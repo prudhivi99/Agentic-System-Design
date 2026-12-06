@@ -76,6 +76,8 @@ flowchart TB
 
 ## Where this appears in the code
 
+For all four modules side by side, step by step, see [modules/README](../../../modules/README.md).
+
 | Concept | File | Function |
 |---|---|---|
 | Load documents | [1_semantic_rag.py](../../../modules/01-rag/1_semantic_rag.py) | `load_codebase()` |

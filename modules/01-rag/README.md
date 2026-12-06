@@ -5,6 +5,8 @@
 > Then come back here to run the code. It's fine if not everything clicks yet; running the
 > experiments is what makes it stick.
 
+> 🧩 **How this module differs from the others, step by step:** [modules/README](../README.md).
+
 ## 1. What problem does this solve?
 
 An LLM doesn't know about *my* code or documents. RAG finds the most relevant pieces of my

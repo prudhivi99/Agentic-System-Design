@@ -3,6 +3,8 @@
 > 📚 **Read first: [Lexical search and BM25](../../docs/concepts/01-rag/08-lexical-search-and-bm25.md)**,
 > then [Semantic vs. lexical](../../docs/concepts/01-rag/09-semantic-vs-lexical.md).
 
+> 🧩 **How this module differs from the others, step by step:** [modules/README](../README.md).
+
 ## 1. What problem does this solve?
 
 Semantic search (modules 01, 02) matches meaning, so it can miss **exact names**: with `k=1`,
