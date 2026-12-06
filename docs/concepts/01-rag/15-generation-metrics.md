@@ -80,6 +80,12 @@ contain the answer (a retrieval problem in disguise), or show it a few examples 
 
 ## Faithfulness vs. answer relevancy
 
+```
+ Faithfulness      compares   retrieved chunks  ↔  answer     (did it stick to the chunks?)
+ Answer relevancy  compares   question          ↔  answer     (did it answer what was asked?)
+ Correctness       compares   golden answer     ↔  answer     (is it right?)
+```
+
 | | Faithfulness | Answer relevancy |
 |---|---|---|
 | Question | Did it stick to the chunks? | Did it answer the question asked? |
@@ -102,7 +108,7 @@ automatically.
 
 ## Two more you'll meet: context precision and context recall
 
-Tools like **RAGAS** also offer LLM-judged versions of the retrieval metrics. They compare the
+Tools like **RAGAS** and **DeepEval** (open-source libraries that compute these metrics, including the LLM-judged ones) also offer LLM-judged versions of the retrieval metrics. They compare the
 retrieved chunks against the golden *answer* instead of a list of relevant chunk IDs:
 
 | Metric | Question |

@@ -11,6 +11,7 @@ Add a row to the matching table. If it has an image, save it under
 
 | Title / topic | Author / source | Link | Why it's useful | Used in |
 |---|---|---|---|---|
+| Graph RAG reference code (NetworkX and Neo4j) | Course repo, Agentic AI System Design batch 2 | [8_graphrag.py](https://github.com/keertipurswani/AgenticAISystemDesignBatch2/blob/main/rag/8_graphrag.py), [9_graphrag_neo4j.py](https://github.com/keertipurswani/AgenticAISystemDesignBatch2/blob/main/rag/9_graphrag_neo4j.py) | The extract → store → query design that module 05 is based on | [module 05](../modules/05-graphrag/README.md), [Graph RAG](concepts/03-graph-rag/README.md) |
 | ✍️ | | | | |
 
 ## Agentic AI

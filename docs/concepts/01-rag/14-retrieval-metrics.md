@@ -26,6 +26,10 @@ search and get 20 back. Two questions:
  Recall    = useful chunks returned ÷ all useful chunks        → how COMPLETE
 ```
 
+> ⚠️ Precision is sometimes loosely called "accuracy", but **accuracy** is a different metric
+> (the share of *all* decisions that were right, including everything correctly *not* returned).
+> In retrieval, think: **precision = purity** of the results, **recall = coverage**.
+
 | | High | Low |
 |---|---|---|
 | **Precision** | Little noise | Lots of garbage returned |
@@ -182,6 +186,15 @@ What the numbers tell us:
 ✍️ **Exercise:** add Hit@K, Recall@K and MRR to `2_eval_rag.py` so you get this table for every run.
 
 ## Cheat sheet
+
+```
+ Recall      = coverage    (did we find all the useful chunks?)
+ Precision   = purity      (how much of what we returned is useful?)
+ Hit rate    = yes / no    (anything useful at all?)
+ MRR         = order       (how high is the FIRST useful chunk?)
+ NDCG        = grade + order (are the MOST useful chunks at the top?)
+```
+
 
 | Metric | Measures | Needs an LLM? | Needs the golden dataset? |
 |---|---|---|---|

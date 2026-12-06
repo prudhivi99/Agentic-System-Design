@@ -16,6 +16,7 @@ modules:
 
 | | Semantic (embeddings) | Lexical (BM25) |
 |---|---|---|
+| Also called | **Dense** retrieval: every number in the vector is used | **Sparse** retrieval: each chunk uses only a few of all possible words |
 | Matches | Meaning | Exact words |
 | Needs | An embedding model + vector DB | A tokenizer + BM25 index |
 | Strong at | Synonyms, everyday wording, other languages | Class/function names, APIs, error messages, IDs |
