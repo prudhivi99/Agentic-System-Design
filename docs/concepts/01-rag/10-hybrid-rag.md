@@ -62,7 +62,8 @@ They're on **different scales**. A BM25 score might be `4.73`, while a vector di
 
 ### Reciprocal Rank Fusion (RRF)
 
-RRF ignores the scores and uses only each chunk's **rank** (1st, 2nd, 3rd…) in each list:
+RRF ignores the scores and uses only each chunk's **rank** (1st, 2nd, 3rd…) in each list: (a worked example with real chunks is on
+[page 9](09-semantic-vs-lexical.md#3-hybrid-rrf-why-cant-free-users-create-more-tasks)).
 
 ```
  points for a chunk  =  Σ over lists:   weight  /  (60 + rank in that list)
