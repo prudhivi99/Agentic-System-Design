@@ -8,6 +8,10 @@
 `if`s, loops), so we can cut code into chunks where a unit _actually_ ends, instead of wherever
 a character count runs out.**
 
+> 🧩 **Where this sits in the pipeline:** AST changes **only step 2, chunking** (at startup).
+> Embedding, search and the LLM stay the same as module 01. See all four modules side by side
+> in [modules/README](../../../modules/README.md).
+
 ## Why do we need it?
 
 ### Code isn't just text. It has structure.

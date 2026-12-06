@@ -1353,7 +1353,39 @@ def eval_stack():
     svg(W, H, b, "eval-stack", "01-rag", "Four layers and their metrics: chunking with recall and precision at K; retrieval with recall, hit rate, MRR and context recall; reranking with precision at K and NDCG; generation with faithfulness and answer relevancy; plus factual correctness end to end.")
 
 
+def modules_compared():
+    W, H = 1100, 600
+    b = title(W, "4 kinds of RAG, 1 pipeline", "Same steps everywhere. Each module changes only the coloured box.")
+    cols = [("1 Load", 175), ("2 Chunk", 340), ("3–4 Index", 515), ("6 Search", 695), ("7 Top k", 860), ("8–9 LLM", 1000)]
+    for name, x in cols:
+        b += t(x, 140, name, size=15, weight=800, anchor="middle")
+    rows = [
+        ("01", "Semantic", [None, "256 chars", "embed →\nChroma", "nearest\nvectors", "5", None], {}),
+        ("02", "AST", [None, "AST: whole classes\n/ functions", "embed →\nChroma", "nearest\nvectors", "1 (now)", None], {1: GREEN}),
+        ("03", "Lexical", [None, "256 chars", "words →\nBM25 index", "keyword\nscore", "4", None], {2: YELLOW, 3: YELLOW}),
+        ("04", "Hybrid", [None, "256 chars", "both\nindexes", "both +\nmerge (RRF)", "up to 8", None], {2: ORANGE, 3: ORANGE}),
+    ]
+    for r, (num, name, cells, changed) in enumerate(rows):
+        y = 160 + r * 95
+        b += note(25, y, 85, 80, BLUE if r == 0 else "#FFFFFF", rot=0, tape=False)
+        b += t(67, y + 35, num, size=18, weight=800, anchor="middle", font=MONO)
+        b += t(67, y + 58, name, size=12.5, anchor="middle", color=SOFT, weight=700)
+        for c, ((cname, x), cell) in enumerate(zip(cols, cells)):
+            w = 150 if c in (1, 2, 3) else 110
+            fill = changed.get(c, "#FFFFFF")
+            b += f'<rect x="{x - w / 2}" y="{y}" width="{w}" height="80" rx="8" fill="{fill}" stroke="{"#00000040" if c in changed else "#00000018"}" stroke-width="{2 if c in changed else 1}"/>'
+            text = cell if cell else "same"
+            lines = text.split("\n")
+            y0 = y + 45 - (len(lines) - 1) * 9
+            b += t(x, y0, lines, size=13.5, weight=800 if c in changed else 400, anchor="middle",
+                   color=INK if (cell and (c in changed or r == 0 or c in (1, 4))) else SOFT, italic=not cell)
+    b += note(150, 545, 800, 40, YELLOW, rot=0, tape=False)
+    b += t(550, 571, "Module 01 is the base. Coloured = what that module changes.", size=15, weight=800, anchor="middle")
+    svg(W, H, b, "modules-compared", "01-rag", "A grid of modules 01 to 04 against the pipeline steps load, chunk, index, search, top k and LLM: module 02 changes chunking to AST, module 03 changes index and search to BM25, module 04 runs both searches and merges them.")
+
+
 if __name__ == "__main__":
+    modules_compared()
     eval_why_metrics()
     eval_three_levels()
     golden_dataset_levels()

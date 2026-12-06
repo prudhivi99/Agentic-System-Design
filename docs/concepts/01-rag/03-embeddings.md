@@ -7,6 +7,10 @@
 **An embedding turns a piece of text into a list of numbers, so that texts with similar
 _meaning_ get similar numbers.**
 
+> 🧩 **Where this sits in the pipeline:** embedding is steps 3–4 (index each chunk, at startup)
+> **and** part of step 6 (embed the question, then search). This is what makes module 01
+> *semantic* RAG. See all four modules side by side in [modules/README](../../../modules/README.md).
+
 ## Why do we need it?
 
 Computers compare **words** easily, but not **meaning**:

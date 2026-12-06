@@ -3,6 +3,8 @@
 > 📚 **Read first: [Hybrid RAG](../../docs/concepts/01-rag/10-hybrid-rag.md)**
 > (and [Semantic vs. lexical](../../docs/concepts/01-rag/09-semantic-vs-lexical.md) if you skipped it).
 
+> 🧩 **How this module differs from the others, step by step:** [modules/README](../README.md).
+
 ## 1. What problem does this solve?
 
 Semantic search (module 01) misses exact names; lexical search (module 03) misses synonyms.
