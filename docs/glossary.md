@@ -97,7 +97,7 @@ page that explains the term in depth.
 | **Graph RAG** | RAG that stores relationships as a graph and answers by following them. See [Graph RAG](concepts/03-graph-rag/README.md). |
 | **Knowledge graph** | Facts stored as nodes (things) connected by labelled edges (relationships). |
 | **Node / edge** | A thing in a graph / a labelled arrow between two things. |
-| **Triple** | One fact written as (subject, predicate, object), e.g. (`complete_task`, `CALLS`, `get_current_user`). |
+| **Fact / triple** | The smallest piece of knowledge in a graph: (subject, predicate, object), e.g. (`complete_task`, `CALLS`, `get_current_user`). One fact = one arrow. See [What is a fact?](concepts/03-graph-rag/01-what-is-graph-rag.md#what-is-a-fact) |
 | **Hop** | One step along an edge. "Walk 2 hops" = everything within two steps. |
 | **Entity extraction** | Pulling the names of things (classes, people, products) out of text, often with an LLM. |
 | **Structured output** | Making an LLM fill in a fixed schema (e.g. a Pydantic model) instead of writing free text. See [How Graph RAG works](concepts/03-graph-rag/02-how-graph-rag-works.md). |
