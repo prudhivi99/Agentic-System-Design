@@ -1,6 +1,6 @@
 # 9. Semantic vs. lexical search
 
-> ⏱ 10 min · Prerequisites: [Embeddings](03-embeddings.md), [Lexical search and BM25](08-lexical-search-and-bm25.md) · [← Lexical search and BM25](08-lexical-search-and-bm25.md) · [Learning path](README.md) · [Next: Hybrid RAG →](10-hybrid-rag.md)
+> ⏱ 15 min · Prerequisites: [Embeddings](03-embeddings.md), [Lexical search and BM25](08-lexical-search-and-bm25.md) · [← Lexical search and BM25](08-lexical-search-and-bm25.md) · [Learning path](README.md) · [Next: Hybrid RAG →](10-hybrid-rag.md)
 
 ## In one sentence
 
@@ -41,6 +41,78 @@ modules:
    Are you describing an idea in your own words?                 → semantic
    Not sure, or both?                                            → use both (next page)
 ```
+
+## A small example: same 4 chunks, three searches
+
+Four simplified chunks from our `sample_project`, and one question for each kind of search:
+
+```
+ C1:  class AuthError: "Raised when authentication or authorisation fails"
+ C2:  class AuthService: login(), logout(), get_current_user()
+ C3:  def check_task_limit(user): if current_count >= limit: raise BillingError
+ C4:  TASK_LIMITS = { FREE: 10, PRO: 200, ENTERPRISE: 10_000 }
+```
+
+![Four chunks and three questions: semantic finds login for "sign in", BM25 finds AuthService by its exact name, hybrid merges both lists and puts TASK_LIMITS and check_task_limit on top](../../assets/images/01-rag/three-searches-example.svg)
+
+### 1. Semantic: "How do I sign in?"
+
+```
+ "How do I sign in?" ──► embed ──► nearest vectors
+    1. C2 AuthService: login()   ← "sign in" ≈ "login": same MEANING  ✅
+    2. C1 AuthError              ← also about authentication
+```
+
+The words "sign in" never appear in the code; the **meaning** matches `login()`.
+
+### 2. Lexical (BM25): "What does AuthService do?"
+
+```
+ "What does AuthService do?" ──► tokenize, drop stop words ──► ["authservice"]
+    1. C2 AuthService   ← the exact word matches (score 0.91)  ✅
+       C1, C3, C4       ← score 0: no shared word
+```
+
+And the reverse: ask BM25 *"How do I sign in?"* and it searches for `["sign"]`. The code says
+"login", so **every chunk scores 0** ❌.
+
+### 3. Hybrid (RRF): "Why can't free users create more tasks?"
+
+This question mixes everyday words with one exact code word (`FREE`):
+
+```
+ Semantic list (meaning)              BM25 list (exact words)
+ 1. C3 check_task_limit  ("limit")    1. C4 TASK_LIMITS  ("free" matches FREE)
+ 2. C4 TASK_LIMITS                    (nothing else scores)
+ 3. C1 AuthError
+```
+
+> 🔎 Why doesn't BM25 find C3? The question says **"users"** and **"tasks"**; C3 says **"user"**
+> and **"task"**. To BM25, a plural is a *different word* (our tokenizer doesn't reduce words to
+> their root). Another small lexical gap.
+
+Merging with RRF, where each list gives `1 / (60 + rank)` points:
+
+| Chunk | Semantic | BM25 | Total | Final |
+|---|---|---|---|---|
+| C4 | rank 2 → 1/62 = 0.0161 | rank 1 → 1/61 = 0.0164 | **0.0325** | **#1** |
+| C3 | rank 1 → 1/61 = 0.0164 | not found → 0 | **0.0164** | **#2** |
+| C1 | rank 3 → 1/63 = 0.0159 | not found → 0 | 0.0159 | #3 |
+
+The LLM gets **the number (C4) and the rule (C3)**: *"Free users can create up to 10 tasks;
+`check_task_limit` raises `BillingError` when they reach it."*
+
+### All three side by side
+
+| Question | Semantic | Lexical (BM25) | Hybrid |
+|---|---|---|---|
+| "How do I sign in?" (different words) | ✅ finds `login()` | ❌ score 0 everywhere | ✅ semantic finds it |
+| "What does AuthService do?" (exact name) | ⚠️ may return `AuthError` ([real k=1 run](04-chunk-size-and-k.md#real-example-k--1-vs-k--4)) | ✅ exact match | ✅ BM25 finds it |
+| "Why can't free users create more tasks?" (mixed) | ✅ finds the rule (C3) | ⚠️ finds only the number (C4) | ✅ both on top |
+
+> 📏 The BM25 results above were computed with module 03's real tokenizer and `rank_bm25` on these
+> 4 chunks. The semantic ranks are illustrative: run the questions through modules 01, 03 and 04
+> to see the real ones after `🔍 search_codebase(...)`.
 
 ## "Is it better to use just one of them?"
 

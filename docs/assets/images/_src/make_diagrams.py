@@ -1384,7 +1384,51 @@ def modules_compared():
     svg(W, H, b, "modules-compared", "01-rag", "A grid of modules 01 to 04 against the pipeline steps load, chunk, index, search, top k and LLM: module 02 changes chunking to AST, module 03 changes index and search to BM25, module 04 runs both searches and merges them.")
 
 
+def three_searches_example():
+    W, H = 1100, 690
+    b = title(W, "Same 4 chunks, 3 searches, 3 questions", "Each search wins a different kind of question.")
+    chunks = [("C1", "class AuthError", "authentication fails"), ("C2", "class AuthService", "login(), logout()"),
+              ("C3", "def check_task_limit", "if count >= limit: raise"), ("C4", "TASK_LIMITS", "FREE: 10, PRO: 200")]
+    for i, (cid, l1, l2) in enumerate(chunks):
+        x = 55 + i * 255
+        b += note(x, 118, 235, 66, "#FFFFFF", rot=0, tape=False)
+        b += t(x + 14, 146, cid, size=15, weight=800, font=MONO, color=ACCENT)
+        b += t(x + 50, 146, l1, size=13.5, weight=700, font=MONO)
+        b += t(x + 50, 168, l2, size=12.5, font=MONO, color=SOFT)
+    panels = [
+        (BLUE, "1  Semantic", '"How do I sign in?"', "by MEANING",
+         [("C2 AuthService", True), ("C1 AuthError", False), ("…", None)],
+         ["✓ \"sign in\" ≈ login()", "no shared word needed"], GOOD),
+        (YELLOW, "2  Lexical (BM25)", '"What does AuthService do?"', "by EXACT WORDS",
+         [("C2 AuthService", True), ("others: score 0", None), ("", None)],
+         ["✓ exact word \"authservice\"", "(\"sign in\" → score 0 everywhere ✗)"], GOOD),
+        (GREEN, "3  Hybrid (RRF)", '"Why can\'t free users', "create more tasks?\"",
+         [("C4 TASK_LIMITS  0.0325", True), ("C3 check_task_limit  0.0164", True), ("C1 AuthError  0.0159", False)],
+         ["✓ the rule (C3) AND", "the number (C4) on top"], GOOD),
+    ]
+    for i, (col, head, q1, q2, ranks, verdict, vcol) in enumerate(panels):
+        x = 40 + i * 345
+        b += note(x, 220, 325, 385, col, rot=(-0.5, 0.5, -0.4)[i])
+        b += t(x + 22, 258, head, size=19, weight=800)
+        b += f'<rect x="{x + 18}" y="275" width="290" height="58" rx="8" fill="#FFFFFF" stroke="#00000020"/>'
+        b += t(x + 163, 299, q1, size=13.5, anchor="middle", italic=True)
+        b += t(x + 163, 320, q2, size=13.5 if i == 2 else 12.5, anchor="middle", italic=i == 2, color=INK if i == 2 else SOFT, weight=400 if i == 2 else 700)
+        b += t(x + 22, 365, "results, best first:", size=13, weight=700, color=SOFT)
+        for j, (label, ok) in enumerate(ranks):
+            if not label:
+                continue
+            y = 380 + j * 52
+            b += f'<rect x="{x + 18}" y="{y}" width="290" height="42" rx="7" fill="#FFFFFF" stroke="#00000018"/>'
+            if ok is not None:
+                b += badge(x + 40, y + 21, j + 1, r=12)
+            b += t(x + 60, y + 27, label, size=12.5 if i == 2 else 13.5, weight=800 if ok else 400, font=MONO, color=INK if ok is not False else SOFT)
+        b += t(x + 22, 560, verdict, size=14, weight=800, color=vcol)
+    b += t(W / 2, 650, "Hybrid scores = RRF points: each list gives 1 / (60 + rank); C4 was found by both lists, C3 only by semantic search.", size=13, anchor="middle", color=SOFT)
+    svg(W, H, b, "three-searches-example", "01-rag", "Four chunks and three questions: semantic search finds login for 'sign in'; BM25 finds AuthService by its exact name; hybrid search merges both lists with RRF and puts TASK_LIMITS and check_task_limit on top for the free-users question.")
+
+
 if __name__ == "__main__":
+    three_searches_example()
     modules_compared()
     eval_why_metrics()
     eval_three_levels()

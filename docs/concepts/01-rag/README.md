@@ -49,7 +49,7 @@ flowchart TB
 | | **Code:** [module 02 – AST chunking](../../../modules/02-semanticrag-with-ast/README.md) | | |
 | 8 | [Lexical search and BM25](08-lexical-search-and-bm25.md) | Keyword search: tokenizing, the inverted index, and how BM25 scores. | 15 min |
 | | **Code:** [module 03 – lexical RAG](../../../modules/03-lexicalrag/README.md) | | |
-| 9 | [Semantic vs. lexical](09-semantic-vs-lexical.md) | Which search wins which questions, and a quick rule to choose. | 10 min |
+| 9 | [Semantic vs. lexical](09-semantic-vs-lexical.md) | Which search wins which questions, a quick rule to choose, and one small example with all three searches. | 15 min |
 | 10 | [Hybrid RAG](10-hybrid-rag.md) | An architecture that combines several retrievers; merging with (weighted) RRF. | 15 min |
 | | **Code:** [module 04 – hybrid RAG](../../../modules/04-hybridrag/README.md) | | |
 
