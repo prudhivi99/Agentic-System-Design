@@ -1427,7 +1427,55 @@ def three_searches_example():
     svg(W, H, b, "three-searches-example", "01-rag", "Four chunks and three questions: semantic search finds login for 'sign in'; BM25 finds AuthService by its exact name; hybrid search merges both lists with RRF and puts TASK_LIMITS and check_task_limit on top for the free-users question.")
 
 
+def rrf_steps():
+    W, H = 1100, 540
+    b = title(W, "RRF in 3 steps", "Reciprocal Rank Fusion: merge ranked lists using only the POSITIONS.")
+    # step 1: two lists with points
+    b += badge(60, 140, 1)
+    b += t(85, 146, "Give points by position", size=16, weight=800)
+    b += t(85, 168, "points = 1 / (60 + rank)", size=13.5, font=MONO, color=SOFT)
+    lists = [(BLUE, "Semantic", ["A", "B", "C"], 190), (YELLOW, "Lexical", ["C", "A", "D"], 345)]
+    pts = ["1/61 = 0.0164", "1/62 = 0.0161", "1/63 = 0.0159"]
+    for col, name, items, y in lists:
+        b += note(50, y, 330, 140, col, rot=0, tape=False)
+        b += t(70, y + 26, name, size=15, weight=800)
+        for j, it in enumerate(items):
+            yy = y + 40 + j * 31
+            b += t(75, yy + 18, f"#{j + 1}", size=13.5, color=SOFT, font=MONO)
+            b += f'<rect x="108" y="{yy}" width="44" height="26" rx="5" fill="#FFFFFF" stroke="{INK}" stroke-width="1.4"/>'
+            b += t(130, yy + 18, it, size=14, weight=800, anchor="middle", font=MONO)
+            b += t(165, yy + 18, "→ " + pts[j], size=13.5, font=MONO)
+    b += arrow(390, 330, 440, 330)
+    # step 2: add up
+    b += badge(470, 140, 2)
+    b += t(495, 146, "Add each chunk's points", size=16, weight=800)
+    rows = [("A", "0.0164 + 0.0161", "0.0325", True), ("C", "0.0159 + 0.0164", "0.0323", True),
+            ("B", "0.0161 + 0", "0.0161", False), ("D", "0 + 0.0159", "0.0159", False)]
+    b += note(455, 190, 330, 295, GREEN, rot=0, tape=False)
+    for j, (c, calc, tot, both) in enumerate(rows):
+        yy = 210 + j * 66
+        b += f'<rect x="475" y="{yy}" width="44" height="30" rx="5" fill="#FFFFFF" stroke="{INK}" stroke-width="1.4"/>'
+        b += t(497, yy + 21, c, size=15, weight=800, anchor="middle", font=MONO)
+        b += t(530, yy + 21, calc, size=13, font=MONO)
+        b += t(765, yy + 21, "= " + tot, size=14, weight=800, anchor="end", font=MONO)
+        b += t(530, yy + 45, "in both lists ✓" if both else "in one list only", size=12, color=GOOD if both else SOFT, italic=True)
+    b += arrow(795, 330, 845, 330)
+    # step 3: merged
+    b += badge(880, 140, 3)
+    b += t(905, 146, "Sort by total", size=16, weight=800)
+    b += note(860, 190, 200, 295, ORANGE, rot=0.6)
+    for j, (c, _, tot, both) in enumerate(rows):
+        yy = 215 + j * 62
+        b += badge(895, yy + 18, j + 1, r=13)
+        b += t(925, yy + 25, c, size=18, weight=800, font=MONO)
+        b += t(1040, yy + 25, tot, size=13, anchor="end", font=MONO, color=SOFT)
+    b += t(960, 470, "→ LLM", size=15, weight=800, anchor="middle")
+    b += t(W / 2, 520, "Found by BOTH searches → near the top.  Scores like 4.73 or 0.62 are never used: only the ranks.", size=14, weight=700, anchor="middle")
+    svg(W, H, b, "rrf-steps", "01-rag", "RRF in three steps: each list gives a chunk 1 over 60 plus rank points; each chunk's points are added; chunks are sorted by total, so A and C, found by both searches, come first.")
+
+
 if __name__ == "__main__":
+    rrf_steps()
     three_searches_example()
     modules_compared()
     eval_why_metrics()

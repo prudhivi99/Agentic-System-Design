@@ -62,26 +62,65 @@ They're on **different scales**. A BM25 score might be `4.73`, while a vector di
 
 ### Reciprocal Rank Fusion (RRF)
 
-RRF ignores the scores and uses only each chunk's **rank** (1st, 2nd, 3rd…) in each list: (a worked example with real chunks is on
-[page 9](09-semantic-vs-lexical.md#3-hybrid-rrf-why-cant-free-users-create-more-tasks)).
+**RRF merges several ranked lists into one, using only each chunk's _position_ in each list,
+never its score.**
+
+The name, word by word:
+
+| Word | Means |
+|---|---|
+| **Rank** | A chunk's position in a list: 1st, 2nd, 3rd… |
+| **Reciprocal** | "1 divided by": the reciprocal of 4 is ¼ |
+| **Fusion** | Merging: several lists become one |
+
+**An everyday analogy:** two friends each give you their top-3 restaurants. One rates everything
+4–5 stars, the other is strict. You don't trust their *stars*, so you only look at the *order*.
+A restaurant that **both** friends put near the top wins, even if neither put it first.
+
+#### How it works: 3 steps
+
+![RRF in three steps: give points by position, add each chunk's points, sort by total](../../assets/images/01-rag/rrf-steps.svg)
+
+1. **Give points by position.** In every list, a chunk at rank `r` gets `1 / (60 + r)` points.
+   Rank 1 → 1/61, rank 2 → 1/62, rank 3 → 1/63…
+2. **Add up each chunk's points** from all lists. A chunk missing from a list gets 0 from it.
+3. **Sort by total.** That's the merged list.
+
+| Chunk | Semantic rank | Lexical rank | Points | Final |
+|---|---|---|---|---|
+| A | 1 | 2 | 1/61 + 1/62 = **0.0325** | **#1** (in both lists) |
+| C | 3 | 1 | 1/63 + 1/61 = **0.0323** | **#2** (in both lists) |
+| B | 2 | (not found) | 1/62 = 0.0161 | #3 |
+| D | (not found) | 3 | 1/63 = 0.0159 | #4 |
+
+**Chunks that rank well in both lists rise to the top.** A worked example with real chunks from
+our code is on [page 9](09-semantic-vs-lexical.md#3-hybrid-rrf-why-cant-free-users-create-more-tasks).
+
+#### Why "60 +"?
+
+Without it, the points would just be `1 / rank`, and rank 1 would be worth far more than everything else:
+
+| Rank | `1 / rank` | `1 / (60 + rank)` |
+|---|---|---|
+| 1 | 1.00 | 0.0164 |
+| 2 | 0.50 | 0.0161 |
+| 3 | 0.33 | 0.0159 |
+
+See what that does. Chunk **X** is #1 in one list only; chunk **Y** is #3 in **both** lists:
 
 ```
- points for a chunk  =  Σ over lists:   weight  /  (60 + rank in that list)
+                 1 / rank                     1 / (60 + rank)  ← RRF
+ X (#1, one list)   1.00                         0.0164
+ Y (#3, both lists) 0.33 + 0.33 = 0.67           0.0159 + 0.0159 = 0.0317
+ Winner             X  (one list's #1 dominates)  Y  (agreement between lists wins)
 ```
 
-60 is a standard constant (also `EnsembleRetriever`'s default) that stops one list's #1 from
-dominating everything.
+The 60 makes neighbouring ranks worth almost the same, so **agreement between lists** matters
+more than being #1 in just one. 60 is the value from the original RRF paper, and it's also
+`EnsembleRetriever`'s default (its `c` setting).
 
-With **equal weights** (0.5 / 0.5), from the diagram above:
-
-| Chunk | Semantic rank | Lexical rank | Final |
-|---|---|---|---|
-| A | 1 | 2 | **#1** (good in both) |
-| C | 3 | 1 | **#2** (good in both) |
-| B | 2 | (not found) | #3 |
-| D | (not found) | 3 | #4 |
-
-**Chunks that rank well in both lists rise to the top.**
+With **weights** (module 04), each list's points are multiplied by its weight:
+`weight / (60 + rank)`. With equal weights (0.5 / 0.5) the order is exactly the same as above.
 
 ### Weights: tilt the merge toward one retriever
 
