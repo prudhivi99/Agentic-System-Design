@@ -1638,7 +1638,34 @@ def agent_as_tool():
     svg(W, H, b, "agent-as-tool", "02-agentic-ai", "An outer agent calls a QnA agent as a tool; the QnA agent chooses among semantic, BM25 and graph retrievers, whose results are merged with RRF and reranked.")
 
 
+def what_is_a_fact():
+    W, H = 1100, 500
+    b = title(W, "What is a fact?", "One piece of knowledge: subject → predicate → object. One fact = one arrow in the graph.")
+    rows = [("Everyday sentence", '"Alice works at Acme."', ("Alice", "WORKS_AT", "Acme")),
+            ("Our code (task_service.py, line 66)", ["def complete_task(self, token, …):", "    self.auth.get_current_user(token)"],
+             ("TaskService.complete_task", "CALLS", "AuthService.get_current_user"))]
+    for i, (lbl, src, (s, p, o)) in enumerate(rows):
+        y = 140 + i * 165
+        b += t(60, y, lbl, size=14, weight=800, color=SOFT)
+        b += note(55, y + 14, 330, 70, "#FFFFFF", rot=0, tape=False)
+        b += t(70, y + (44 if i else 55), src, size=12.5 if i else 15, font=MONO if i else FONT, italic=not i)
+        b += arrow(392, y + 49, 425, y + 49)
+        # the triple: three boxes
+        parts = [(s, YELLOW, "subject"), (p, ORANGE, "predicate"), (o, BLUE, "object")]
+        widths = [205, 80, 225] if i else [110, 110, 110]
+        x = 432
+        for (txt, col, cap), w in zip(parts, widths):
+            b += f'<rect x="{x}" y="{y + 25}" width="{w}" height="46" rx="8" fill="{col}" stroke="{INK}" stroke-width="1.6"/>'
+            b += t(x + w / 2, y + 53, txt, size=12 if i else 14, weight=800, anchor="middle", font=MONO)
+            b += t(x + w / 2, y + 90, cap, size=12, anchor="middle", color=SOFT, italic=True)
+            x += w + 8
+    b += note(150, 435, 800, 48, YELLOW, rot=-0.3, tape=False)
+    b += t(550, 465, "subject and object become NODES, the predicate becomes the labelled ARROW between them.", size=15, weight=800, anchor="middle")
+    svg(W, H, b, "what-is-a-fact", "03-graph-rag", "A fact has three parts: subject, predicate, object. 'Alice works at Acme' becomes Alice WORKS_AT Acme; a line of our code becomes TaskService.complete_task CALLS AuthService.get_current_user.")
+
+
 if __name__ == "__main__":
+    what_is_a_fact()
     code_graph_example()
     graph_rag_overview()
     structured_output()

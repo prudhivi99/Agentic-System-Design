@@ -10,7 +10,7 @@ flowchart LR
 
 | # | Page | You will learn | Time |
 |---|---|---|---|
-| 1 | [What is Graph RAG?](01-what-is-graph-rag.md) | Nodes, edges and facts; why connections need a graph; use cases, and when not to use one. | 15 min |
+| 1 | [What is Graph RAG?](01-what-is-graph-rag.md) | What a fact is; nodes and edges; why connections need a graph; use cases, and when not to use one. | 20 min |
 | 2 | [How Graph RAG works](02-how-graph-rag-works.md) | The 3 steps: extract with structured output, store, query by walking hops. | 20 min |
 | 3 | [NetworkX vs. Neo4j](03-networkx-vs-neo4j.md) | In-memory graph vs. graph database; Cypher basics; combining a graph with other RAG. | 10 min |
 
