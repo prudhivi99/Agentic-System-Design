@@ -41,8 +41,8 @@ page that explains the term in depth.
 | **Workflow / chain** | Fixed steps written in code, always in the same order. See [What is an agent?](concepts/02-agentic-ai/01-what-is-an-agent.md). |
 | **ReAct** | The common agent loop: Reason (think) → Act (call a tool) → Observe (read result), repeated. |
 | **System prompt** | Instructions that tell the LLM its role, rules and output format. |
-| **Short-term memory** | The current conversation (messages, tool results) in the prompt. |
-| **Long-term memory** | Facts saved outside the prompt between sessions, retrieved when relevant. |
+| **Short-term memory (STM)** | The conversation history of one chat / thread, resent to the LLM each call. See [Short-term memory](concepts/04-context-engineering/02-short-term-memory.md). |
+| **Long-term memory (LTM)** | Facts, preferences, episodes and skills kept across chats, retrieved when relevant. See [Long-term memory](concepts/04-context-engineering/03-long-term-memory.md). |
 | **Guardrail** | A limit or check around an agent: max steps, human approval, allowed tools. |
 | **Human in the loop** | A person approves or corrects the agent's actions before they take effect. |
 | **Multi-agent system** | Several specialised agents working together, usually coordinated by a planner. |
@@ -106,3 +106,13 @@ page that explains the term in depth.
 | **Neo4j / Amazon Neptune** | Graph databases: store graphs on disk, at scale. |
 | **Cypher** | Neo4j's query language: `MATCH (a)-[:CALLS]->(b) RETURN b`. |
 | **Agent as a tool** | One agent called as a tool by another agent; the basis of multi-agent systems. |
+| **Context engineering** | Choosing what goes into the LLM's context window, how much, and in what order. See [What is context engineering?](concepts/04-context-engineering/01-what-is-context-engineering.md) |
+| **Lost in the middle** | LLMs use the start and end of a long context best and often miss the middle. |
+| **Primacy / recency effect** | Information at the start / end of a long prompt is used best. |
+| **Context expansion / selection / compression / pruning / ordering** | The 5 context techniques: add, pick, shrink, remove, arrange. |
+| **Stateless** | Remembers nothing between calls. LLMs are stateless; apps resend the history. |
+| **Thread (session)** | One conversation; short-term memory is kept per thread id. |
+| **Sliding window** | Keep only the last N messages of a chat. |
+| **Checkpointer** | LangGraph's short-term memory: saves each thread's messages (in RAM or a database). |
+| **Store (LangGraph)** | LangGraph's long-term memory storage, shared across threads. |
+| **Episodic / procedural memory** | Memory of past events / of how to do things (skills). |

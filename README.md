@@ -25,6 +25,7 @@ flowchart LR
 | 2 | Run the RAG agent and do the experiments | [Module 01 – RAG](modules/01-rag/README.md), [Module 02 – AST chunking](modules/02-semanticrag-with-ast/README.md), [Module 03 – Lexical RAG](modules/03-lexicalrag/README.md), [Module 04 – Hybrid RAG](modules/04-hybridrag/README.md) |
 | 2b | Learn Graph RAG, then run its module | [Graph RAG learning path](docs/concepts/03-graph-rag/README.md), [Module 05 – Graph RAG](modules/05-graphrag/README.md) |
 | 3 | Learn agents: the loop, building blocks, agentic RAG, use cases | [Agentic AI learning path](docs/concepts/02-agentic-ai/README.md) |
+| 3b | Learn context engineering: the context window, short- and long-term memory | [Context engineering learning path](docs/concepts/04-context-engineering/README.md) |
 | 4 | Build the final project | [Project](project/README.md) |
 
 Stuck on a word? → [Glossary](docs/glossary.md)
@@ -71,6 +72,14 @@ topic linked to its doc, with ✅ / 🟡 / ⚪ status. Currently: **week 1, sect
 | 2 | [How Graph RAG works](docs/concepts/03-graph-rag/02-how-graph-rag-works.md) | Extract (structured output), store, query by walking hops |
 | 3 | [NetworkX vs. Neo4j](docs/concepts/03-graph-rag/03-networkx-vs-neo4j.md) | In-memory graph or graph database? Cypher basics |
 
+### 04 – Context engineering
+
+| # | Page | Key question it answers |
+|---|---|---|
+| 1 | [What is context engineering?](docs/concepts/04-context-engineering/01-what-is-context-engineering.md) | What goes into the context window? Lost in the middle; 5 techniques |
+| 2 | [Short-term memory](docs/concepts/04-context-engineering/02-short-term-memory.md) | How does a chat "remember"? Sliding window vs. summary |
+| 3 | [Long-term memory](docs/concepts/04-context-engineering/03-long-term-memory.md) | What to remember across chats, and how |
+
 ## 🧪 Modules (code + experiments)
 
 All modules share one pipeline (load → chunk → index → search → LLM) and each changes one step.
@@ -103,7 +112,8 @@ Agentic-System-Design/
 │   ├── concepts/
 │   │   ├── 01-rag/        ← RAG learning path (15 pages)
 │   │   ├── 02-agentic-ai/ ← Agentic AI learning path (4 pages)
-│   │   └── 03-graph-rag/  ← Graph RAG learning path (3 pages)
+│   │   ├── 03-graph-rag/  ← Graph RAG learning path (3 pages)
+│   │   └── 04-context-engineering/ ← context window, memory (3 pages)
 │   ├── assets/images/     ← pictures used in the docs (e.g. from LinkedIn posts)
 │   ├── templates/         ← template for module READMEs
 │   ├── course-roadmap.md  ← the course's 5 sections and what's covered so far

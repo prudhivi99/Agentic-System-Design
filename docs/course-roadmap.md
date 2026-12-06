@@ -24,15 +24,17 @@ The course has 5 sections. This page tracks each topic and links to where it's c
 
 ## 2. Context Engineering
 
+Learning path: [context engineering](concepts/04-context-engineering/README.md) (concepts; no code module yet).
+
 | Topic | Status | Where |
 |---|---|---|
-| Context architecture and context assembly | ⚪ | |
-| Short-term and long-term memory | 🟡 | [Building blocks](concepts/02-agentic-ai/02-building-blocks.md) (memory section) |
-| Semantic and user preference memory | ⚪ | |
-| Token budgeting and context optimization | 🟡 | [Chunk size and k](concepts/01-rag/04-chunk-size-and-k.md) (k × chunk size), [glossary: token](glossary.md) |
-| Context compression and summarization | ⚪ | |
-| Selective context loading | ⚪ | |
-| Managing stale or conflicting context | ⚪ | |
+| Context architecture and context assembly | ✅ | [What is context engineering?](concepts/04-context-engineering/01-what-is-context-engineering.md) (what goes in the window) |
+| Short-term and long-term memory | ✅ | [Short-term memory](concepts/04-context-engineering/02-short-term-memory.md), [long-term memory](concepts/04-context-engineering/03-long-term-memory.md) |
+| Semantic and user preference memory | ✅ | [Long-term memory](concepts/04-context-engineering/03-long-term-memory.md) (preferences, facts, episodes, skills) |
+| Token budgeting and context optimization | 🟡 | [The 5 techniques](concepts/04-context-engineering/01-what-is-context-engineering.md#the-5-techniques), [chunk size and k](concepts/01-rag/04-chunk-size-and-k.md) |
+| Context compression and summarization | ✅ | [Short-term memory](concepts/04-context-engineering/02-short-term-memory.md) (sliding window, summary, both) |
+| Selective context loading | 🟡 | [Selection](concepts/04-context-engineering/01-what-is-context-engineering.md#the-5-techniques), [RAG over history](concepts/04-context-engineering/02-short-term-memory.md#more-ways-to-pick-what-to-send) |
+| Managing stale or conflicting context | 🟡 | [Pruning](concepts/04-context-engineering/01-what-is-context-engineering.md#the-5-techniques), [keeping LTM clean](concepts/04-context-engineering/03-long-term-memory.md#keep-it-clean-pruning) |
 
 ## 3. Agent Systems + Harness Engineering
 
