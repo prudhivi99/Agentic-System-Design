@@ -41,17 +41,16 @@ to invent an answer.
 A **tool** is a normal function the agent is allowed to call. The LLM sees each tool's
 **name**, **description** and **arguments**, and decides when to use it.
 
-```mermaid
-sequenceDiagram
-    participant U as User
-    participant L as LLM
-    participant C as Your code
-    U->>L: "What is the free plan limit?"
-    L->>C: call search_codebase(query="free plan task limit")
-    C->>C: run the function (vector search)
-    C->>L: result: 5 chunks from billing.py ...
-    L->>U: "10 tasks (TASK_LIMITS in billing.py)"
-```
+![Eight steps of a tool call between user, app, LLM and tool](../../assets/images/02-agentic-ai/tool-calling-flow.svg)
+
+1. The user asks the **app** (your agent code).
+2. The app sends the question **plus the list of tools** (names, descriptions) to the LLM.
+3. The LLM replies: *"call `search_codebase` with these arguments"*. It does **not** run it.
+4. The app **runs the tool** (the tool is just code, e.g. a vector search).
+5. The tool returns its result (chunks).
+6. The app sends the result back to the LLM.
+7. The LLM writes the final answer (or asks for another tool call: steps 2–6 **loop** until it's satisfied).
+8. The app returns the answer to the user.
 
 > 💡 **The description matters a lot.** The LLM picks tools by reading their descriptions.
 > A vague description ("does stuff with code") means the tool gets used at the wrong times, or never.

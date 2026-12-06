@@ -13,7 +13,7 @@ The course has 5 sections. This page tracks each topic and links to where it's c
 | Topic | Status | Where |
 |---|---|---|
 | Retrieval fundamentals: embeddings, chunking, vector search | ✅ | [Chunking](concepts/01-rag/02-chunking.md), [Embeddings](concepts/01-rag/03-embeddings.md), [Chunk size and k](concepts/01-rag/04-chunk-size-and-k.md), [AST chunking](concepts/01-rag/07-chunking-code-with-ast.md), [module 01](../modules/01-rag/README.md), [module 02](../modules/02-semanticrag-with-ast/README.md) |
-| Lexical, semantic and hybrid retrieval | ✅ | [Lexical search and BM25](concepts/01-rag/08-lexical-search-and-bm25.md), [Semantic vs. lexical](concepts/01-rag/09-semantic-vs-lexical.md), [Hybrid RAG](concepts/01-rag/10-hybrid-rag.md), modules [03](../modules/03-lexicalrag/README.md) and [04](../modules/04-hybridrag/README.md) |
+| Lexical, semantic and hybrid retrieval | ✅ | [Lexical search and BM25](concepts/01-rag/08-lexical-search-and-bm25.md), [Semantic vs. lexical](concepts/01-rag/09-semantic-vs-lexical.md), [Hybrid RAG](concepts/01-rag/10-hybrid-rag.md), modules [03](../modules/03-lexicalrag/README.md) and [04](../modules/04-hybridrag/README.md); also [Graph RAG](concepts/03-graph-rag/README.md) and [module 05](../modules/05-graphrag/README.md) |
 | Vector databases, ANN, FAISS, HNSW | ⚪ | |
 | Production RAG architecture | ⚪ | |
 | Advanced RAG patterns | 🟡 | [Advanced RAG patterns](concepts/01-rag/11-advanced-rag-patterns.md) (RAPTOR, HyDE, reranking, CRAG, Self-RAG), [Hybrid RAG](concepts/01-rag/10-hybrid-rag.md); concepts only, no code yet |
@@ -38,12 +38,12 @@ The course has 5 sections. This page tracks each topic and links to where it's c
 
 | Topic | Status | Where |
 |---|---|---|
-| Agent architectures and execution patterns | 🟡 | [What is an agent?](concepts/02-agentic-ai/01-what-is-an-agent.md) (the ReAct loop) |
+| Agent architectures and execution patterns | 🟡 | [What is an agent?](concepts/02-agentic-ai/01-what-is-an-agent.md) (the ReAct loop), [agent as a tool](concepts/02-agentic-ai/03-agentic-rag.md#an-agent-can-be-a-tool-of-another-agent) |
 | Harness engineering: skills and execution environments | ⚪ | |
-| Tool calling and function orchestration | 🟡 | [Building blocks § tools](concepts/02-agentic-ai/02-building-blocks.md) |
+| Tool calling and function orchestration | 🟡 | [Building blocks § tools](concepts/02-agentic-ai/02-building-blocks.md) (the 8-step tool-call flow) |
 | MCP and tool interoperability | ⚪ | |
 | Tool reliability and fallback handling | ⚪ | |
-| Multi-agent architectures | 🟡 | [Use cases § multi-agent](concepts/02-agentic-ai/04-use-cases.md) |
+| Multi-agent architectures | 🟡 | [Use cases § multi-agent](concepts/02-agentic-ai/04-use-cases.md), [agent as a tool](concepts/02-agentic-ai/03-agentic-rag.md#an-agent-can-be-a-tool-of-another-agent) |
 | Human approvals and state persistence | 🟡 | [Building blocks § guardrails](concepts/02-agentic-ai/02-building-blocks.md); call limits in [module 04](../modules/04-hybridrag/README.md) |
 
 ## 4. Production AI Engineering / LLMOps

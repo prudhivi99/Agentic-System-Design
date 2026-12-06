@@ -46,14 +46,27 @@ problem it fixes.
 
 ![RAPTOR groups similar chunks, summarizes each group, then summarizes the summaries, building a tree](../../assets/images/01-rag/raptor-tree.svg)
 
-Basic RAG only has small chunks, so a question like *"What is this codebase about?"* matches
-no single chunk well. RAPTOR groups similar chunks, writes a summary of each group, then
-summarizes those summaries, and so on. All levels go into the index together:
-- **Big-picture questions** match the summaries.
-- **Detail questions** still match the original chunks.
+**The problem:** too many chunks. Basic RAG has thousands of small chunks, so a question like
+*"What is this codebase about?"* matches no single chunk well, and searching all of them is slow.
 
-*Cost:* many LLM calls to build the tree (once, at ingest time). The main gain is **better
-answers to broad questions**, not speed.
+**The idea:** group chunks into categories, and let an LLM write a summary for each group:
+
+```
+                        user question
+              ┌───────────────┼───────────────┐
+              ▼               ▼               ▼
+       Orders summary   Products summary   FAQ summary      ← summaries written by an LLM
+         ▲  ▲  ▲          ▲  ▲  ▲          ▲  ▲  ▲  ▲
+         chunks           chunks           chunks           ← grouped by similarity
+```
+
+Then summarize the summaries, and so on, giving a **hierarchy** (a tree). This helps in two ways:
+- **Broader answers:** big-picture questions match the summaries; detail questions still match chunks.
+- **Faster search:** with a tree you can search the few summaries first, then only the chunks
+  under the best one, instead of comparing against every chunk.
+
+*Cost:* many LLM calls to build the tree (once, at ingest time), and summaries must be rebuilt
+when the data changes.
 
 ## Step 2 · Query: better questions
 
@@ -165,7 +178,7 @@ This is the [two failure points](06-evaluating-rag.md#a-rag-system-can-fail-in-t
 | "Corrective RAG = a different model checks, Self-RAG = the same model checks" | Close, but the real difference is **what** is checked: CRAG grades the **retrieved chunks** (and can fall back to web search); Self-RAG has the model decide when to retrieve and critique its **own answer**. |
 | "HyDE = querying more times" | Querying several times is **multi-query**. HyDE searches with a **made-up answer** instead of the question. |
 | "Reranking is part of BM25" | It's a separate step after any retriever: re-sort the top results with a more careful model. |
-| "RAPTOR makes RAG faster" | Its main gain is **better answers to broad questions**. Building the tree costs many LLM calls. |
+| "RAPTOR is free" | It can make search faster (summaries first) and broad answers better, but building the tree costs many LLM calls, and it must be rebuilt when data changes. |
 | "More steps = better RAG" | Each step adds cost and latency, and can add its own errors. Add steps your test cases prove you need. |
 
 ## Check yourself

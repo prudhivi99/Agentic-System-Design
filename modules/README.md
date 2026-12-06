@@ -1,14 +1,14 @@
-# Modules: one pipeline, four kinds of RAG
+# Modules: one pipeline, five kinds of RAG
 
 > Read this **after** running at least module 01. It shows, in code, which step each module
 > changes. Theory for each step: [RAG learning path](../docs/concepts/01-rag/README.md).
 
 ## In one sentence
 
-**All four modules run the same steps: load, chunk, index, search, LLM. Each one changes only
-one or two of them.**
+**All five modules run the same steps: load, chunk, index, search, LLM. Each one changes only
+some of them.**
 
-![A grid of modules 01 to 04 against the pipeline steps: module 02 changes chunking to AST, module 03 changes index and search to BM25, module 04 runs both searches and merges them](../docs/assets/images/01-rag/modules-compared.svg)
+![A grid of modules 01 to 05 against the pipeline steps: 02 changes chunking to AST, 03 changes index and search to BM25, 04 runs both and merges them, 05 builds a graph and walks it](../docs/assets/images/01-rag/modules-compared.svg)
 
 ## The base pipeline (module 01)
 
@@ -113,28 +113,49 @@ Inside the changed steps:
 
 Finds by **meaning and words**. → [Hybrid RAG](../docs/concepts/01-rag/10-hybrid-rag.md) · [module 04](04-hybridrag/README.md)
 
-## Summary
+### 05 · Graph RAG: changes steps 2, 3–4 and 6
 
-| Step | 01 Semantic | 02 + AST | 03 Lexical | 04 Hybrid |
-|---|---|---|---|---|
-| 1. Load | `.py` files | same | same | same |
-| 2. Chunk | ~256 chars (173) | **whole classes / functions (28)** | ~256 chars (173) | ~256 chars (173) |
-| 3–4. Index | MiniLM → Chroma | MiniLM → Chroma | **words → BM25** | **both** |
-| 6. Search by | meaning | meaning | **exact words** | **both, merged (RRF)** |
-| 7. Top k | 5 | 1 (your k=1 experiment) | 4 | **up to 8** (4 + 4) |
-| 8–9. LLM | gpt-4o-mini agent | same | same | same + call limits |
-| Function that changes | (base) | `chunk_code()` | `build_bm25_retriever()` | `build_hybrid_retriever()` |
+```python
+files = load_codebase(repo_path)                                  # same files, but WHOLE (no chunking)
+relationships = extract_relationships(build_extractor(llm), files)  # ← CHANGED: LLM extracts facts (1 call per file)
+graph = build_graph(relationships)                                  # ← CHANGED: facts → graph (NetworkX or Neo4j)
+names, context = graph_retrieve(graph, entity_extractor, question)  # ← CHANGED search: names → walk N hops
+```
+
+Inside the changed steps:
 
 ```
- AST     changes HOW the code is CUT     (step 2, prepare time)
- BM25    changes HOW the pieces are FOUND (steps 3–4 + 6)
- Hybrid  finds them BOTH ways and merges  (steps 3–4 + 6)
+ index:  each file → LLM fills GraphDocument schema → (subject, predicate, object) facts → graph
+ search: question → LLM extracts code names → match nodes → walk --depth hops → ≤150 facts → QnA agent
+```
+
+Finds by **connections**. → [Graph RAG learning path](../docs/concepts/03-graph-rag/README.md) · [module 05](05-graphrag/README.md)
+
+## Summary
+
+| Step | 01 Semantic | 02 + AST | 03 Lexical | 04 Hybrid | 05 Graph |
+|---|---|---|---|---|---|
+| 1. Load | `.py` files | same | same | same | same (whole files) |
+| 2. Chunk | ~256 chars (173) | **whole classes / functions (28)** | ~256 chars (173) | ~256 chars (173) | **none** |
+| 3–4. Index | MiniLM → Chroma | MiniLM → Chroma | **words → BM25** | **both** | **LLM facts → graph** |
+| 6. Search by | meaning | meaning | **exact words** | **both, merged (RRF)** | **connections (hops)** |
+| 7. Top k | 5 | 1 (your k=1 experiment) | 4 | **up to 8** (4 + 4) | **≤ 150 facts** |
+| 8–9. LLM | gpt-4o-mini agent | same | same | same + call limits | QnA agent (no tools) |
+| Function that changes | (base) | `chunk_code()` | `build_bm25_retriever()` | `build_hybrid_retriever()` | `extract_relationships()`, `build_graph()`, `graph_retrieve()` |
+
+```
+ AST     changes HOW the code is CUT       (step 2, prepare time)
+ BM25    changes HOW the pieces are FOUND  (steps 3–4 + 6)
+ Hybrid  finds them BOTH ways and merges   (steps 3–4 + 6)
+ Graph   stores CONNECTIONS and walks them (steps 2, 3–4 + 6)
 ```
 
 ## Ideas for a module 05
 
 Because each module changes one step, you can **combine** them:
 - AST chunks + hybrid search: better pieces *and* both kinds of search.
+- An agent with three tools (semantic, keyword, graph) that picks one per question:
+  see [Agentic RAG](../docs/concepts/02-agentic-ai/03-agentic-rag.md).
 - Add a reranker after the search (step 6½): see [Advanced RAG patterns](../docs/concepts/01-rag/11-advanced-rag-patterns.md).
 - Print Hit@K, Recall@K and MRR for every module on the same test cases, to compare them with
   numbers: see [Retrieval metrics](../docs/concepts/01-rag/14-retrieval-metrics.md).

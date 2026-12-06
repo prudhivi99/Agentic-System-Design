@@ -68,6 +68,20 @@ flowchart TB
 | 14 | [Retrieval metrics](14-retrieval-metrics.md) | Precision, recall, @K, hit rate, MRR, NDCG, with real numbers from our code. | 25 min |
 | 15 | [Generation and end-to-end metrics](15-generation-metrics.md) | Faithfulness, answer relevancy, correctness, and the full cheat sheet. | 15 min |
 
+## Types of RAG at a glance
+
+There are many "kinds of RAG", but most names describe just one of three things: where the
+knowledge is **stored and searched**, how searches are **combined**, or an **extra step** added to
+the same pipeline.
+
+![Types of RAG grouped three ways: by storage and search, by combining them, and by an extra step](../../assets/images/01-rag/types-of-rag.svg)
+
+| Group | Types | Where to read |
+|---|---|---|
+| By storage / search | Semantic (dense), lexical (sparse), graph, SQL, web | Pages [8](08-lexical-search-and-bm25.md)–[9](09-semantic-vs-lexical.md), [Graph RAG](../03-graph-rag/README.md) |
+| Combining them | Hybrid, agentic | Page [10](10-hybrid-rag.md), [Agentic RAG](../02-agentic-ai/03-agentic-rag.md) |
+| By an extra step | HyDE / query transformation, RAPTOR, reranking, Corrective / Self-RAG, validation | Page [11](11-advanced-rag-patterns.md) |
+
 ## The whole idea on one page
 
 ![RAG in 2 steps: prepare (documents, chunk, embed, store) and answer (question, find k closest, add to prompt, LLM answers)](../../assets/images/01-rag/rag-overview.svg)

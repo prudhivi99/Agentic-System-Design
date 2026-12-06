@@ -23,6 +23,7 @@ flowchart LR
 | 0 | Install tools and run your first script | [Environment setup](docs/setup/environment.md) |
 | 1 | Learn RAG: why, chunking, embeddings, chunk size and k, when (not) to use, testing | [RAG learning path](docs/concepts/01-rag/README.md) |
 | 2 | Run the RAG agent and do the experiments | [Module 01 – RAG](modules/01-rag/README.md), [Module 02 – AST chunking](modules/02-semanticrag-with-ast/README.md), [Module 03 – Lexical RAG](modules/03-lexicalrag/README.md), [Module 04 – Hybrid RAG](modules/04-hybridrag/README.md) |
+| 2b | Learn Graph RAG, then run its module | [Graph RAG learning path](docs/concepts/03-graph-rag/README.md), [Module 05 – Graph RAG](modules/05-graphrag/README.md) |
 | 3 | Learn agents: the loop, building blocks, agentic RAG, use cases | [Agentic AI learning path](docs/concepts/02-agentic-ai/README.md) |
 | 4 | Build the final project | [Project](project/README.md) |
 
@@ -62,6 +63,14 @@ topic linked to its doc, with ✅ / 🟡 / ⚪ status. Currently: **week 1, sect
 | 3 | [Agentic RAG](docs/concepts/02-agentic-ai/03-agentic-rag.md) | How is it different from classic RAG? |
 | 4 | [Use cases](docs/concepts/02-agentic-ai/04-use-cases.md) | Where agents shine, and when NOT to use one |
 
+### 03 – Graph RAG
+
+| # | Page | Key question it answers |
+|---|---|---|
+| 1 | [What is Graph RAG?](docs/concepts/03-graph-rag/01-what-is-graph-rag.md) | Nodes, edges, facts: when do connections need a graph? |
+| 2 | [How Graph RAG works](docs/concepts/03-graph-rag/02-how-graph-rag-works.md) | Extract (structured output), store, query by walking hops |
+| 3 | [NetworkX vs. Neo4j](docs/concepts/03-graph-rag/03-networkx-vs-neo4j.md) | In-memory graph or graph database? Cypher basics |
+
 ## 🧪 Modules (code + experiments)
 
 All modules share one pipeline (load → chunk → index → search → LLM) and each changes one step.
@@ -73,6 +82,7 @@ All modules share one pipeline (load → chunk → index → search → LLM) and
 | 02 | Semantic RAG with AST chunking | [README](modules/02-semanticrag-with-ast/README.md) | [1_semantic_rag_ast.py](modules/02-semanticrag-with-ast/1_semantic_rag_ast.py) | 🟡 In progress |
 | 03 | Lexical RAG (BM25) | [README](modules/03-lexicalrag/README.md) | [1_bm25_visualization.py](modules/03-lexicalrag/1_bm25_visualization.py), [2_lexicalrag.py](modules/03-lexicalrag/2_lexicalrag.py) | 🟡 In progress |
 | 04 | Hybrid RAG (lexical + semantic) | [README](modules/04-hybridrag/README.md) | [1_hybrid_rag.py](modules/04-hybridrag/1_hybrid_rag.py) | 🟡 In progress |
+| 05 | Graph RAG (NetworkX + Neo4j) | [README](modules/05-graphrag/README.md) | [1_graphrag.py](modules/05-graphrag/1_graphrag.py), [2_graphrag_neo4j.py](modules/05-graphrag/2_graphrag_neo4j.py) | 🟡 In progress |
 
 <!-- Add a row per module: | 02 | Agents | [README](modules/02-agents/README.md) | ... | ⚪ Not started | -->
 
@@ -92,7 +102,8 @@ Agentic-System-Design/
 │   ├── setup/             ← environment setup
 │   ├── concepts/
 │   │   ├── 01-rag/        ← RAG learning path (15 pages)
-│   │   └── 02-agentic-ai/ ← Agentic AI learning path (4 pages)
+│   │   ├── 02-agentic-ai/ ← Agentic AI learning path (4 pages)
+│   │   └── 03-graph-rag/  ← Graph RAG learning path (3 pages)
 │   ├── assets/images/     ← pictures used in the docs (e.g. from LinkedIn posts)
 │   ├── templates/         ← template for module READMEs
 │   ├── course-roadmap.md  ← the course's 5 sections and what's covered so far

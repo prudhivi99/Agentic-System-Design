@@ -36,7 +36,7 @@ Hybrid retrieval can combine **any** retrieval approaches:
 | Combination | What each part adds | Example question |
 |---|---|---|
 | **Lexical + Semantic** | Exact names + meaning | "Why does `check_task_limit` block free users?" |
-| **Semantic + Graph** | Meaning + relationships between things | "Which services call `AuthService`?" |
+| **Semantic + Graph** | Meaning + relationships between things ([Graph RAG](../03-graph-rag/README.md)) | "Which services call `AuthService`?" |
 | **Semantic + SQL** | Meaning + exact numbers and filters | "How many tasks does each plan tier allow, and why?" |
 | **Several vector retrievers** (different embedding models) | Different "views" of meaning, e.g. a text model + a code model | Code questions asked in plain English |
 
@@ -142,6 +142,23 @@ on two small lists (semantic: A, B, C, E; lexical: C, A, D, F):
 > ⚠️ **`EnsembleRetriever` returns every unique chunk from both lists**, not just the top 4.
 > With 4 + 4 results, the agent can get up to **8 chunks** per search (fewer when both lists
 > find the same chunk). More context, but also more tokens.
+
+## Where hybrid sits: candidates first, then precision
+
+Hybrid search is a **recall** step: several retrievers cast a wide net so nothing useful is
+missed. Fusion is a cheap **math** step (no LLM). A **reranker** can then sort the merged list
+carefully for **precision**:
+
+```
+ retriever 1 ─┐
+ retriever 2 ─┼─► candidates ─► FUSION (RRF) ─► 1 list ─► RERANKING ─► top k ─► LLM
+ retriever N ─┘   (recall:        cheap math,                (precision:
+                  find all        no LLM                     best ones first)
+                  useful ones)
+```
+
+Recall and precision are explained on [page 14](14-retrieval-metrics.md); reranking on
+[page 11](11-advanced-rag-patterns.md#reranking).
 
 ## Hybrid vs. agentic: who decides?
 

@@ -90,3 +90,19 @@ page that explains the term in depth.
 | **Context precision / context recall** | LLM-judged versions of precision and recall for the retrieved chunks (e.g. in RAGAS). |
 | **RAGAS** | A popular open-source library for RAG evaluation metrics and synthetic test data. |
 | **Regression** | Something that worked before and broke after a change. The golden dataset catches regressions. |
+| **Dense retrieval** | Search with embeddings (vectors where every number is used). Another name for semantic search. |
+| **Sparse retrieval** | Search with word counts (each document uses only a few of all possible words). Another name for lexical search / BM25. |
+| **Candidates** | The first, wide set of results from one or more retrievers, before fusion and reranking. |
+| **DeepEval** | An open-source library for evaluating LLM apps, including RAG metrics such as faithfulness. |
+| **Graph RAG** | RAG that stores relationships as a graph and answers by following them. See [Graph RAG](concepts/03-graph-rag/README.md). |
+| **Knowledge graph** | Facts stored as nodes (things) connected by labelled edges (relationships). |
+| **Node / edge** | A thing in a graph / a labelled arrow between two things. |
+| **Triple** | One fact written as (subject, predicate, object), e.g. (`complete_task`, `CALLS`, `get_current_user`). |
+| **Hop** | One step along an edge. "Walk 2 hops" = everything within two steps. |
+| **Entity extraction** | Pulling the names of things (classes, people, products) out of text, often with an LLM. |
+| **Structured output** | Making an LLM fill in a fixed schema (e.g. a Pydantic model) instead of writing free text. See [How Graph RAG works](concepts/03-graph-rag/02-how-graph-rag-works.md). |
+| **Pydantic** | A Python library for typed data models; used to define structured-output schemas and check types. |
+| **NetworkX** | A Python library for graphs in memory. |
+| **Neo4j / Amazon Neptune** | Graph databases: store graphs on disk, at scale. |
+| **Cypher** | Neo4j's query language: `MATCH (a)-[:CALLS]->(b) RETURN b`. |
+| **Agent as a tool** | One agent called as a tool by another agent; the basis of multi-agent systems. |

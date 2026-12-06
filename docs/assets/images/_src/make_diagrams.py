@@ -1354,8 +1354,8 @@ def eval_stack():
 
 
 def modules_compared():
-    W, H = 1100, 600
-    b = title(W, "4 kinds of RAG, 1 pipeline", "Same steps everywhere. Each module changes only the coloured box.")
+    W, H = 1100, 695
+    b = title(W, "5 kinds of RAG, 1 pipeline", "Same steps everywhere. Each module changes only the coloured box.")
     cols = [("1 Load", 175), ("2 Chunk", 340), ("3–4 Index", 515), ("6 Search", 695), ("7 Top k", 860), ("8–9 LLM", 1000)]
     for name, x in cols:
         b += t(x, 140, name, size=15, weight=800, anchor="middle")
@@ -1364,6 +1364,7 @@ def modules_compared():
         ("02", "AST", [None, "AST: whole classes\n/ functions", "embed →\nChroma", "nearest\nvectors", "1 (now)", None], {1: GREEN}),
         ("03", "Lexical", [None, "256 chars", "words →\nBM25 index", "keyword\nscore", "4", None], {2: YELLOW, 3: YELLOW}),
         ("04", "Hybrid", [None, "256 chars", "both\nindexes", "both +\nmerge (RRF)", "up to 8", None], {2: ORANGE, 3: ORANGE}),
+        ("05", "Graph", [None, "whole files\n(no chunks)", "LLM extracts\nfacts → graph", "names →\nwalk hops", "≤ 150 facts", None], {1: PURPLE, 2: PURPLE, 3: PURPLE}),
     ]
     for r, (num, name, cells, changed) in enumerate(rows):
         y = 160 + r * 95
@@ -1379,8 +1380,8 @@ def modules_compared():
             y0 = y + 45 - (len(lines) - 1) * 9
             b += t(x, y0, lines, size=13.5, weight=800 if c in changed else 400, anchor="middle",
                    color=INK if (cell and (c in changed or r == 0 or c in (1, 4))) else SOFT, italic=not cell)
-    b += note(150, 545, 800, 40, YELLOW, rot=0, tape=False)
-    b += t(550, 571, "Module 01 is the base. Coloured = what that module changes.", size=15, weight=800, anchor="middle")
+    b += note(150, 640, 800, 40, YELLOW, rot=0, tape=False)
+    b += t(550, 666, "Module 01 is the base. Coloured = what that module changes.", size=15, weight=800, anchor="middle")
     svg(W, H, b, "modules-compared", "01-rag", "A grid of modules 01 to 04 against the pipeline steps load, chunk, index, search, top k and LLM: module 02 changes chunking to AST, module 03 changes index and search to BM25, module 04 runs both searches and merges them.")
 
 
@@ -1474,7 +1475,177 @@ def rrf_steps():
     svg(W, H, b, "rrf-steps", "01-rag", "RRF in three steps: each list gives a chunk 1 over 60 plus rank points; each chunk's points are added; chunks are sorted by total, so A and C, found by both searches, come first.")
 
 
+# ---------------------------------------------------------------------------
+# Diagrams: Graph RAG (docs/concepts/03-graph-rag) and more agentic / RAG-types diagrams
+# ---------------------------------------------------------------------------
+def graph_node(x, y, label, col, w=None):
+    w = w or max(110, len(label) * 8.2 + 26)
+    return (f'<rect x="{x - w / 2}" y="{y - 20}" width="{w}" height="40" rx="20" fill="{col}" stroke="{INK}" stroke-width="1.8"/>'
+            + t(x, y + 5, label, size=13, weight=700, anchor="middle", font=MONO))
+
+
+def edge(x1, y1, x2, y2, label, color=INK, dy=-6):
+    mx, my = (x1 + x2) / 2, (y1 + y2) / 2
+    return (f'<path d="M{x1},{y1} L{x2},{y2}" stroke="{color}" stroke-width="2" marker-end="url(#head)"/>'
+            + f'<rect x="{mx - len(label) * 3.8 - 6}" y="{my + dy - 13}" width="{len(label) * 7.6 + 12}" height="18" rx="4" fill="{PAPER}"/>'
+            + t(mx, my + dy, label, size=11.5, weight=800, anchor="middle", color=ACCENT, font=MONO))
+
+
+def code_graph_example():
+    W, H = 1100, 600
+    b = title(W, "Our code as a graph", "Nodes = classes and methods. Arrows = relationships. (Facts checked against sample_project.)")
+    cx, cy = 550, 330
+    b += graph_node(cx, cy, "TaskService.complete_task", ORANGE, w=250)
+    targets = [(200, 170, "AuthService.get_current_user"), (550, 150, "PermissionPolicy.require"),
+               (900, 170, "Database.get_task"), (930, 330, "Database.update_task_status"),
+               (900, 490, "AuditLogger.record"), (550, 520, "NotificationService.on_task_completed")]
+    for tx, ty, lbl in targets:
+        sx = cx + (tx - cx) * 0.38
+        sy = cy + (ty - cy) * 0.38
+        ex = tx - (tx - cx) * 0.18
+        ey = ty - (ty - cy) * 0.18
+        b += edge(sx, sy, ex, ey, "CALLS")
+        b += graph_node(tx, ty, lbl, BLUE if "get_current_user" not in lbl else YELLOW)
+    b += graph_node(150, 330, "AuthError", PINK)
+    b += edge(170, 195, 150, 305, "RAISES", dy=4)
+    b += graph_node(150, 470, "TaskService", GREEN)
+    b += edge(150, 450, 410, 345, "DEFINES", dy=-4)
+    b += t(W / 2, 580, 'Question "What happens in complete_task?" → start at the orange node → walk 1 hop → 6 calls across 5 classes', size=13.5, weight=700, anchor="middle")
+    svg(W, H, b, "code-graph-example", "03-graph-rag", "A knowledge graph of our code around TaskService.complete_task: it calls get_current_user, require, get_task, update_task_status, record and on_task_completed; get_current_user raises AuthError.")
+
+
+def graph_rag_overview():
+    W, H = 1100, 520
+    b = title(W, "Graph RAG in 3 steps", "Store the CONNECTIONS between things, then follow them to answer.")
+    steps = [(YELLOW, "1  Extract", "an LLM reads each file", ["→ (subject, relation, object)", "TaskService CALLS", "AuthService.get_current_user"], "structured output"),
+             (GREEN, "2  Store", "facts become a graph", ["nodes = things", "edges = relations", "NetworkX or Neo4j"], "once, at startup"),
+             (BLUE, "3  Query", "for each question", ["a. find code names", "b. walk N hops", "c. facts → QnA agent"], "every question")]
+    for i, (col, head, sub, lines, foot) in enumerate(steps):
+        x = 50 + i * 345
+        b += note(x, 135, 310, 290, col, rot=(-0.7, 0.6, -0.5)[i])
+        b += t(x + 155, 180, head, size=21, weight=800, anchor="middle")
+        b += t(x + 155, 210, sub, size=14, anchor="middle", color=SOFT)
+        b += t(x + 30, 260, lines, size=14, font=MONO)
+        b += t(x + 155, 395, foot, size=13, anchor="middle", italic=True, color=SOFT)
+        if i < 2:
+            b += arrow(x + 315, 280, x + 340, 280)
+    b += note(150, 450, 800, 52, "#FFFFFF", rot=-0.3, tape=False)
+    b += t(550, 482, "Vector search finds text that LOOKS LIKE the question. A graph follows CONNECTIONS.", size=15, weight=800, anchor="middle")
+    svg(W, H, b, "graph-rag-overview", "03-graph-rag", "Graph RAG: an LLM extracts subject-relation-object facts from each file, they are stored as a graph, and each question is answered by finding code names, walking a few hops and giving the facts to a QnA agent.")
+
+
+def structured_output():
+    W, H = 1100, 500
+    b = title(W, "Structured output: ask the LLM to fill in a form", "Free text is hard for code to use. A schema gives typed, checked data.")
+    b += note(50, 130, 470, 300, PINK, rot=-0.6)
+    b += cross(90, 168)
+    b += t(115, 175, "Free text", size=19, weight=800)
+    b += t(80, 225, ['"Sure! TaskService seems to call', 'get_current_user, and it also', 'uses the billing service, I think…"'], size=14.5, italic=True)
+    b += t(80, 330, ["• different wording every time", "• your code has to guess and parse it", "• missing fields aren't noticed"], size=14)
+    b += note(580, 130, 470, 300, GREEN, rot=0.6)
+    b += check(620, 168)
+    b += t(645, 175, "Structured output (Pydantic)", size=19, weight=800)
+    b += t(610, 215, ["class Relationship(BaseModel):", "    subject: str", "    predicate: str", "    obj: str"], size=13.5, font=MONO)
+    b += t(610, 315, ['{"subject": "TaskService",', ' "predicate": "CALLS",', ' "obj": "AuthService.get_current_user"}'], size=13, font=MONO, weight=700)
+    b += t(610, 405, "same shape every time, types checked", size=13.5, weight=700, color=GOOD)
+    b += t(W / 2, 470, 'Same idea as asking for an email as {"subject": …, "body": …} instead of one blob of text.', size=14, anchor="middle", color=SOFT)
+    svg(W, H, b, "structured-output", "03-graph-rag", "Free text from an LLM varies and must be parsed; structured output fills a Pydantic schema such as subject, predicate, object, giving the same checked shape every time.")
+
+
+def vector_vs_graph():
+    W, H = 1100, 500
+    b = title(W, "Vector search vs. graph search", 'Test T7: "Do tasks created by the scheduler send notifications?"')
+    b += note(50, 130, 470, 310, BLUE, rot=-0.6)
+    b += t(80, 172, "Vector / keyword search", size=19, weight=800)
+    b += t(80, 198, "finds chunks that LOOK LIKE the question", size=13.5, color=SOFT)
+    b += t(80, 245, ["→ a chunk of scheduler.py", "→ a chunk mentioning notifications"], size=14.5)
+    b += t(80, 310, ["Two separate pieces. The LLM must", "notice that tick() never calls", "NotificationService. Easy to miss."], size=14.5)
+    b += warn(90, 410, 0.8) + t(112, 415, "the connection is not stored anywhere", size=14, weight=700)
+    b += note(580, 130, 470, 310, GREEN, rot=0.6)
+    b += t(610, 172, "Graph search", size=19, weight=800)
+    b += t(610, 198, "follows the stored CONNECTIONS", size=13.5, color=SOFT)
+    b += t(610, 240, ["TaskScheduler.tick", "  -[CALLS]-> Database.create_task", "  -[CALLS]-> BillingService.check_task_limit", " ", "TaskService.create_task", "  -[CALLS]-> NotificationService", "            .on_task_created"], size=12.5, font=MONO)
+    b += check(620, 410, 0.8) + t(642, 415, "tick() has no CALLS edge to notifications", size=14, weight=700)
+    b += t(W / 2, 478, "Use a graph when the question is about HOW things connect: calls, dependencies, who uses what.", size=14.5, weight=700, anchor="middle")
+    svg(W, H, b, "vector-vs-graph", "03-graph-rag", "For test T7, vector search returns separate chunks and the missing connection is easy to miss; graph search shows that TaskScheduler.tick calls Database.create_task but has no edge to NotificationService.")
+
+
+def types_of_rag():
+    W, H = 1100, 560
+    b = title(W, "Types of RAG at a glance", "Most names describe WHERE the knowledge is stored, or an EXTRA STEP added to the pipeline.")
+    groups = [
+        (BLUE, "By storage / search", ["Semantic (dense): vectors", "Lexical (sparse): BM25", "Graph: nodes + edges", "SQL: tables", "Web: live search"], "page 9 · Graph RAG"),
+        (GREEN, "Combining them", ["Hybrid: several retrievers,", "  merged (RRF)", "Agentic: an LLM picks the", "  retriever, rewrites the query,", "  checks the answer"], "page 10 · agentic AI pages"),
+        (YELLOW, "By an extra step", ["HyDE / query transformation", "RAPTOR: summary tree", "Reranking", "Corrective RAG / Self-RAG", "Validation / fact-check"], "page 11"),
+    ]
+    for i, (col, head, items, where) in enumerate(groups):
+        x = 50 + i * 345
+        b += note(x, 130, 310, 330, col, rot=(-0.7, 0.6, -0.5)[i])
+        b += badge(x + 28, 160, i + 1)
+        b += t(x + 155, 168, head, size=18, weight=800, anchor="middle")
+        b += t(x + 30, 215, items, size=14.5)
+        b += t(x + 155, 435, "→ " + where, size=13, anchor="middle", italic=True, color=SOFT)
+    b += note(150, 485, 800, 52, "#FFFFFF", rot=-0.3, tape=False)
+    b += t(550, 517, "Same core pipeline every time: load → chunk → index → search → LLM.", size=15.5, weight=800, anchor="middle")
+    svg(W, H, b, "types-of-rag", "01-rag", "Types of RAG grouped three ways: by storage and search (semantic, lexical, graph, SQL, web), by combining them (hybrid, agentic), and by an extra step (HyDE, RAPTOR, reranking, Corrective and Self-RAG, validation).")
+
+
+def tool_calling_flow():
+    W, H = 1100, 560
+    b = title(W, "How a tool call really works: 8 steps", "The LLM never runs a tool. It asks; your app runs it and reports back.")
+    # columns
+    b += note(40, 180, 130, 300, PINK, rot=0, tape=False) + i_chat(105, 300) + t(105, 360, "User", size=16, weight=800, anchor="middle")
+    b += note(330, 140, 200, 380, YELLOW, rot=0, tape=False) + t(430, 175, "Your app", size=17, weight=800, anchor="middle")
+    b += t(430, 200, "(agent code)", size=12.5, anchor="middle", color=SOFT)
+    b += note(820, 140, 230, 380, BLUE, rot=0, tape=False) + i_brain(935, 200, 1.0, fill="#FFFFFF") + t(935, 250, "LLM", size=17, weight=800, anchor="middle")
+    b += note(380, 430, 110, 70, GREEN, rot=0, tape=False) + t(435, 460, "Tool", size=15, weight=800, anchor="middle") + t(435, 482, "(retriever)", size=11.5, anchor="middle", color=SOFT)
+    steps = [(175, 230, 325, 230, "1 question", 0), (535, 210, 815, 210, "2 question + list of tools", 0),
+             (815, 260, 535, 260, "3 'call search_codebase(…)'", 0), (535, 310, 815, 310, "6 tool result", 0),
+             (815, 360, 535, 360, "7 final answer", 0), (325, 400, 175, 400, "8 answer", 0)]
+    for x1, y1, x2, y2, lbl, _ in steps:
+        b += arrow(x1, y1, x2, y2, width=2.2)
+        b += t((x1 + x2) / 2, y1 - 8, lbl, size=13, weight=800, anchor="middle", color=ACCENT)
+    b += arrow(410, 380, 410, 425, width=2.2) + t(395, 410, "4", size=13, weight=800, anchor="end", color=ACCENT)
+    b += arrow(460, 425, 460, 380, width=2.2) + t(475, 410, "5", size=13, weight=800, color=ACCENT)
+    b += t(560, 465, ["4 app runs the tool", "5 tool returns chunks"], size=12.5, color=SOFT)
+    b += t(W / 2, 545, "Steps 2–6 can repeat: if the result isn't good enough, the LLM asks for another tool call.", size=14, weight=700, anchor="middle")
+    svg(W, H, b, "tool-calling-flow", "02-agentic-ai", "Eight steps of a tool call: the user asks the app; the app sends the question and tool list to the LLM; the LLM asks for a tool call; the app runs the tool and gets the result; the app sends the result to the LLM; the LLM writes the answer; the app returns it to the user.")
+
+
+def agent_as_tool():
+    W, H = 1100, 520
+    b = title(W, "An agent can be a tool of another agent", "Agent = LLM + tools. Tools are just code, and that code can call another agent.")
+    b += note(50, 200, 180, 120, PINK, rot=-1) + i_chat(140, 240) + t(140, 295, "question", size=15, weight=800, anchor="middle")
+    b += arrow(235, 260, 290, 260)
+    b += note(295, 170, 220, 180, YELLOW, rot=0.6)
+    b += i_brain(405, 225, 0.9, fill="#FFFFFF")
+    b += t(405, 280, "Outer agent", size=16, weight=800, anchor="middle")
+    b += t(405, 305, "plans, talks to user", size=12.5, anchor="middle", color=SOFT)
+    b += arrow(520, 260, 580, 260)
+    b += t(550, 248, "tool", size=12, anchor="middle", color=SOFT)
+    b += note(585, 170, 220, 180, GREEN, rot=-0.6)
+    b += i_brain(695, 225, 0.9, fill="#FFFFFF")
+    b += t(695, 280, "QnA agent", size=16, weight=800, anchor="middle")
+    b += t(695, 305, "picks retrievers", size=12.5, anchor="middle", color=SOFT)
+    for i, (lbl, col) in enumerate([("semantic", BLUE), ("BM25", YELLOW), ("graph", PURPLE)]):
+        y = 175 + i * 70
+        b += arrow(810, 260, 875, y + 20, width=2)
+        b += f'<rect x="880" y="{y}" width="150" height="42" rx="21" fill="{col}" stroke="{INK}" stroke-width="1.6"/>'
+        b += t(955, y + 27, lbl, size=14.5, weight=800, anchor="middle", font=MONO)
+    b += t(955, 405, ["→ several result lists", "→ RRF → reranking"], size=13, anchor="middle", color=SOFT)
+    b += note(150, 445, 800, 52, "#FFFFFF", rot=-0.3, tape=False)
+    b += t(550, 477, "Each agent stays simple: one job, a few tools. Together they handle complex questions.", size=15, weight=800, anchor="middle")
+    svg(W, H, b, "agent-as-tool", "02-agentic-ai", "An outer agent calls a QnA agent as a tool; the QnA agent chooses among semantic, BM25 and graph retrievers, whose results are merged with RRF and reranked.")
+
+
 if __name__ == "__main__":
+    code_graph_example()
+    graph_rag_overview()
+    structured_output()
+    vector_vs_graph()
+    types_of_rag()
+    tool_calling_flow()
+    agent_as_tool()
     rrf_steps()
     three_searches_example()
     modules_compared()

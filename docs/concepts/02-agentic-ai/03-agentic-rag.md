@@ -20,6 +20,33 @@ the LLM decides whether to search, what to search for, and how many times.**
 | Cost / speed | 💰 One LLM call | 💰💰 Several LLM calls |
 | Predictability | ✅ High | ⚠️ Lower |
 
+## The three jobs of the agent in agentic RAG
+
+| Job | Example |
+|---|---|
+| **1. Decide which retriever to call** | Exact name → keyword search; idea → semantic search; "who calls X?" → graph search |
+| **2. Write or update the query** | "how are free users stopped?" → `task limit check billing` |
+| **3. Validate the response** | "These chunks don't answer it": search again, or say "not found" |
+
+## An agent can be a tool of another agent
+
+**Agent = LLM + tools**, and tools are just **code**. That code can itself run another agent:
+
+![An outer agent calls a QnA agent as a tool; the QnA agent chooses among semantic, BM25 and graph retrievers](../../assets/images/02-agentic-ai/agent-as-tool.svg)
+
+```
+ Outer agent (talks to the user, plans)
+   └── tool: qna_agent(question)
+         └── QnA agent (answers from the codebase)
+               ├── tool: semantic_search   (meaning)
+               ├── tool: keyword_search    (BM25, exact words)
+               └── tool: graph_search      (connections, see Graph RAG)
+                     results → RRF → reranking → answer
+```
+
+Each agent stays small: one job, a few tools. This is the start of **multi-agent** systems
+([use cases](04-use-cases.md)). Graph search is explained in the [Graph RAG learning path](../03-graph-rag/README.md).
+
 ## You already built both!
 
 `2_eval_rag.py` runs the **same** questions both ways:
