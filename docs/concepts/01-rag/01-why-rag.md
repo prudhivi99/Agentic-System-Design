@@ -44,6 +44,9 @@ A confident wrong answer is called a **hallucination**.
 | Hallucination risk | 🔴 High | 🟡 Lower (not zero!) |
 | Extra cost and latency | None | Building the index, plus a search on every question (slower and costlier per answer) |
 
+> 🔧 **How it works, step by step:** the [RAG pipeline](README.md#the-whole-idea-on-one-page-the-rag-pipeline)
+> (load → chunk → embed → store, then search → top k → prompt → LLM), with real numbers from our code.
+
 ## An analogy: the open-book exam
 
 ```

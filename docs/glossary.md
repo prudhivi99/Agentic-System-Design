@@ -116,3 +116,4 @@ page that explains the term in depth.
 | **Checkpointer** | LangGraph's short-term memory: saves each thread's messages (in RAM or a database). |
 | **Store (LangGraph)** | LangGraph's long-term memory storage, shared across threads. |
 | **Episodic / procedural memory** | Memory of past events / of how to do things (skills). |
+| **RAG pipeline** | The fixed sequence of RAG steps: prepare (load, chunk, embed, store) once, then answer (search, top k, prompt, LLM) per question. See [the pipeline](concepts/01-rag/README.md#the-whole-idea-on-one-page-the-rag-pipeline). |

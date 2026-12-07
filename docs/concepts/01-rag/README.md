@@ -82,11 +82,44 @@ the same pipeline.
 | Combining them | Hybrid, agentic | Page [10](10-hybrid-rag.md), [Agentic RAG](../02-agentic-ai/03-agentic-rag.md) |
 | By an extra step | HyDE / query transformation, RAPTOR, reranking, Corrective / Self-RAG, validation | Page [11](11-advanced-rag-patterns.md) |
 
-## The whole idea on one page
+## The whole idea on one page: the RAG pipeline
 
-![RAG in 2 steps: prepare (documents, chunk, embed, store) and answer (question, find k closest, add to prompt, LLM answers)](../../assets/images/01-rag/rag-overview.svg)
+A **RAG pipeline** is the fixed sequence of steps that turns **your data** plus **a question** into
+an **answer grounded in that data**. "Pipeline" means each step's output feeds the next one, like
+an assembly line. It has two halves:
 
-**R**etrieval (find the right pieces) → **A**ugmented (add them to the prompt) → **G**eneration (the LLM answers).
+![The RAG pipeline with real data: prepare once (load 13 files, 173 chunks, embed, store in Chroma), then answer each question (search, top 5, prompt, LLM)](../../assets/images/01-rag/rag-pipeline-example.svg)
+
+**Part 1 · Prepare** (also called *ingestion*), once, before any question:
+
+| Step | What happens | In module 01 |
+|---|---|---|
+| 1. Load | Read the documents | 13 `.py` files, 30,503 characters |
+| 2. Chunk | Cut them into small pieces | 173 chunks of ≤ 256 characters |
+| 3. Embed | Turn each chunk into numbers that capture its meaning | MiniLM: 384 numbers per chunk |
+| 4. Store | Save vectors + text + file names, ready to search | Chroma vector DB |
+
+**Part 2 · Answer**, on every question:
+
+| Step | What happens | In module 01 |
+|---|---|---|
+| 5. Question | The user asks | "What is the task limit for a free user?" |
+| 6. Search | Embed the question with the same model; find the nearest chunks | Compare with all 173 chunk vectors |
+| 7. Top k | Keep only the best few | k = 5 |
+| 8. Prompt | System prompt + question + those chunks | One message to the LLM |
+| 9. LLM | Writes the answer from the chunks | gpt-4o-mini → "10 tasks (`TASK_LIMITS` in `billing.py`)" |
+
+**R**etrieval = steps 5–7 (find the right pieces) → **A**ugmented = step 8 (add them to the
+prompt) → **G**eneration = step 9 (the LLM answers).
+
+> 📖 **Analogy: an open-book exam.** *Prepare* = putting sticky notes in your textbook before the
+> exam. *Answer* = reading the question, flipping to the right notes, and writing the answer from
+> them. Without RAG it's a closed-book exam: the LLM answers from memory, and may guess.
+
+Every "kind of RAG" in this path is the **same pipeline with one or two steps swapped**: AST
+changes step 2, BM25 changes steps 3–4 and 6, hybrid runs two searches in step 6, Graph RAG
+replaces steps 2–4 and 6, and advanced patterns add extra steps. The code for all of them, side by
+side: [modules/README](../../../modules/README.md).
 
 ## Where this appears in the code
 
