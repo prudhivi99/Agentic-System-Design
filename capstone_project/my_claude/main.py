@@ -101,8 +101,9 @@ def run():
      else:
          logger.warning(f"Unknown command received: {user_input}")
          console.print("[yellow]Unknown command. Try:[/yellow]")
-         console.print("  [bold]ask <question>[/bold]       — ask a question about the codebase")
-         console.print("  [bold]show_semantic_index[/bold]  — show all chunks in the semantic index")
+         console.print("  [bold]/ask <question>[/bold]       — ask a question about the codebase")
+         console.print("  [bold]/show_semantic_index[/bold]  — show all chunks in the semantic index")
+         console.print("  [bold]/exit[/bold]                 — quit")
 
 
 if __name__ == "__main__":

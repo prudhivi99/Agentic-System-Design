@@ -1,130 +1,106 @@
-# Final project
+# my_claude: the capstone AI coding agent
 
-> Fill this in as the course progresses. Each section of the course adds a feature
+> **A small Claude Code, built step by step while learning the course.** It indexes the
+> codebase in the folder you run it from, answers questions about that code, and (later)
+> changes it. Course section 5: *design and implement an AI coding agent*
 > ([course roadmap](../docs/course-roadmap.md)).
 
-## Chosen idea: an AI coding agent (the course capstone)
+| | |
+|---|---|
+| 📍 **Status** | Phase 1 (indexing) works · Phase 2 (`/ask`) is next · [full roadmap](docs/roadmap.md) |
+| 🧭 **New here?** | Read this page, then [Architecture](docs/architecture.md). Words you don't know → [glossary](../docs/glossary.md) |
+| 🛠️ **Run it** | [Setup and running](docs/setup.md) |
 
-The course capstone (section 5) is to **design and implement an AI coding agent**: an agent that
-can find the right code, understand it, and answer questions or make changes.
+## What it does (and will do)
 
 ```
- Find the right code   ─►  Understand it  ─►  Answer / change it  ─►  Check it
- (sections 1, 3)           (section 2)        (section 3)             (section 4)
- RAG, AST chunks,          context,           tools: read, edit,      tests, evals,
- grep                      memory             run commands            tracing
+ Find the right code   ─►  Understand it   ─►  Answer / change it  ─►  Check it
+ (course sections 1, 3)    (section 2)          (section 3)             (section 4)
+ RAG, AST chunks,          context,             tools: read, edit,      tests, evals,
+ hybrid, graph             memory               run commands            tracing
 ```
 
-Modules 01 and 02 (RAG over `sample_project`) are the start of the "find the right code" part.
+## Architecture at a glance
 
-✍️ TODO: in your own words, what should *your* coding agent be able to do?
+![my_claude architecture: chat loop on top of context, LLM and support components; built parts solid, planned parts dashed](../docs/assets/images/capstone/capstone-architecture.svg)
+
+Solid boxes are built; dashed boxes are planned. How each part works:
+[Architecture](docs/architecture.md).
+
+## Quick start
+
+```bash
+cd capstone_project
+```
+
+```bash
+cp .env.example .env      # first time: add OPENAI_API_KEY
+```
+
+```bash
+uv sync
+```
+
+```bash
+uv run my_claude
+```
+
+Then type `/show_semantic_index` to see the indexed chunks, or `/exit` to quit. Running it from
+other projects, Docker, Neo4j Aura and more: [Setup and running](docs/setup.md).
+
+## Folder map
+
+```
+capstone_project/
+├── README.md               ← you are here
+├── docs/
+│   ├── architecture.md     ← every component, the start-up and /ask flows
+│   ├── setup.md            ← install, run (here or from any project), stores, settings
+│   ├── roadmap.md          ← 7 build phases + known issues
+│   └── decisions.md        ← why each tool was chosen
+├── pyproject.toml, uv.lock ← its own uv project (Python 3.12)
+├── .env.example            ← key names (copy to .env, never commit .env)
+├── docker-compose.yml      ← Elasticsearch + Neo4j (phases 3 and 4)
+└── my_claude/              ← the agent package
+    ├── main.py             ← the chat loop: `my_claude`
+    ├── config.yaml         ← settings that are safe to commit (models, index names)
+    ├── config.py           ← loads config.yaml:  from my_claude.config import config
+    ├── llm/
+    │   └── factory.py      ← get_llm(), get_embedder(): OpenAI or Anthropic
+    ├── context/indexers/
+    │   ├── code_parser.py      ← tree-sitter: files → function / class chunks
+    │   └── semantic_chroma.py  ← chunks → embeddings → ChromaDB
+    └── observability/
+        └── logger.py       ← get_logger(): our logs at DEBUG, library logs quiet
+```
+
+## Features by course module
+
+| Course module | What it adds to my_claude | Phase | Status |
+|---|---|---|---|
+| 01 – RAG | Semantic search over the codebase | 1–2 | ✅ index · 🟡 `/ask` |
+| 02 – AST chunking | Chunks = whole functions / classes (tree-sitter, many languages) | 1 | ✅ |
+| 03 / 04 – Lexical, hybrid | Elasticsearch BM25 + RRF merge | 3 | ⚪ |
+| 05 – Graph RAG | Neo4j code graph: calls, imports | 4 | ⚪ |
+| Agentic AI | Tools: read, grep, edit, run tests; pick a search per question | 5 | ⚪ |
+| Context engineering | Chat memory, summaries | 6 | ⚪ |
+| RAG evals, LLMOps | Golden dataset, metrics, tracing | 7 | ⚪ |
+
+## Problem statement
+
+✍️ TODO (in your own words): who is the user, and what pain does this solve? What should *your*
+coding agent be able to do that a plain chatbot can't?
+
+## Evaluation (how I know it works)
+
+✍️ TODO: which questions will you test it with? (Start from T1–T10 in
+[module 01's test cases](../modules/01-rag/test_cases.md), and see [phase 7](docs/roadmap.md#phase-7--evals--tracing).)
 
 <details>
 <summary>Other ideas considered earlier</summary>
 
-1. **Codebase Q&A + fix agent**: extend `modules/01-rag` with grep / read / edit tools (closest to the capstone).
+1. **Codebase Q&A + fix agent**: extend `modules/01-rag` with grep / read / edit tools (this became my_claude).
 2. **Company knowledge assistant**: RAG over PDFs and docs, with citations and per-user permission filters.
 3. **Incident / on-call assistant**: search runbooks and past postmortems for similar incidents, suggest fixes.
 4. **Multi-agent research assistant**: planner, retriever and writer agents produce a report.
 </details>
-
-## Problem statement
-
-✍️ TODO: who is the user, what pain does this solve?
-
-## Architecture
-
-```
-✍️ TODO: ASCII diagram
-```
-
-## Design decisions
-
-| Decision | Options considered | Chosen | Why |
-|---|---|---|---|
-| | | | |
-
-## Features by module
-
-| Course module | Feature it adds to the project |
-|---|---|
-| 01 – RAG | Semantic search over the codebase |
-| 02 – AST chunking | Chunks = whole classes / functions |
-
-## How to run
-
-The capstone has **its own uv environment** (separate from the learning modules), so run
-every command from inside `capstone_project/`. New to uv? See
-[uv for beginners](../docs/setup/uv.md) for every command and fixes for common problems.
-
-**Why three stores?** Each one finds code in a different way:
-
-| Store | Finds code by | Runs where | Install needed? |
-|---|---|---|---|
-| ChromaDB | meaning (vectors) | inside Python, saved to `.chromadb/` | No, it's a Python package |
-| Elasticsearch | exact words (BM25) | Docker container, port 9200 | Docker |
-| Neo4j | connections (graph) | Docker container, ports 7474 / 7687 | Docker |
-
-```bash
-cd capstone_project
-cp .env.example .env              # first time only, then fill in the keys
-uv sync                           # install Python packages into capstone_project/.venv
-docker compose up -d              # start Elasticsearch + Neo4j (Docker Desktop must be open)
-uv run my_claude            # start the chat (only works inside capstone_project/)
-```
-
-Neo4j has a web UI at <http://localhost:7474> (log in with `NEO4J_USERNAME` / `NEO4J_PASSWORD`).
-Want Neo4j in the cloud instead? `.env.example` has the Neo4j Aura settings, commented out.
-
-### Run it from any folder (like `claude` in Claude Code)
-
-A coding agent should work inside *other* projects, so we install `my_claude` as a
-command on your PATH. Do this once:
-
-```bash
-cd capstone_project
-uv tool install --editable . --python 3.12   # puts my_claude in ~/.local/bin
-```
-
-Then, in any project folder:
-
-```bash
-cd ~/some/other/project
-my_claude
-```
-
-- **Editable** means the command runs the code in `my_claude/` directly, so code
-  changes show up immediately. No reinstall needed.
-- **After `uv add <package>`**, run `uv tool install --editable . --force --python 3.12` once. The tool
-  has its own copy of the packages, and this updates it.
-- **`.env` is still found**: `load_dotenv()` searches upward from `main.py`'s folder, not from
-  the folder you are in, so it always reads `capstone_project/.env`.
-- **`.chromadb/` is made in the folder you run from** (`persist_dir` in `config.yaml` is a
-  relative path). So each project you open gets its own index.
-- To remove the command: `uv tool uninstall my-claude`.
-
-| Tutor (Poetry) | Us (uv) |
-|---|---|
-| `poetry install` | `uv sync` |
-| `poetry add <pkg>` | `uv add <pkg>` |
-| `poetry run my_claude` | `uv run my_claude` |
-| `source $(poetry -C <path> env info --path)/bin/activate`, then `my_claude` | `source <path>/capstone_project/.venv/bin/activate`, then `my_claude` (same idea), **or** `uv tool install --editable . --python 3.12` once, then `my_claude` in any terminal |
-
-```
-capstone_project/
-├── README.md             ← this page
-├── pyproject.toml, uv.lock
-├── .env.example          ← key names (copy to .env, never commit .env)
-├── docker-compose.yml    ← Elasticsearch + Neo4j
-└── my_claude/      ← the agent package
-    ├── __init__.py       ← empty; marks the folder as a package (uv needs it)
-    ├── config.yaml       ← settings that are safe to commit (models, index names)
-    ├── config.py         ← loads config.yaml:  from my_claude.config import config
-    ├── observability/
-    │   └── logger.py     ← get_logger(): our logs at DEBUG, library logs quiet
-    └── main.py           ← the chat loop: `my_claude`
-```
-
-## Evaluation (how I know it works)
-
-✍️ TODO
