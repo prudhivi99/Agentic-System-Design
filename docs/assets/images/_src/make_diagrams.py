@@ -1853,7 +1853,70 @@ def rag_pipeline_example():
     svg(W, H, b, "rag-pipeline-example", "01-rag", "The RAG pipeline with real data: prepare once by loading 13 files, cutting 173 chunks, embedding each into 384 numbers and storing them in Chroma; answer each question by embedding it, finding the nearest chunks, keeping the top 5, building the prompt and letting gpt-4o-mini answer.")
 
 
+def eval_outside_pipeline():
+    W, H = 1100, 600
+    b = title(W, "Eval sits OUTSIDE the pipeline", "The pipeline answers questions. Eval checks the pipeline, like an exam with an answer key.")
+    # the pipeline strip
+    b += note(40, 120, 1020, 190, "#FFFFFF", rot=0, tape=False)
+    b += t(60, 148, "The RAG pipeline: answers questions", size=15, weight=800)
+    steps = [("1", "Load"), ("2", "Chunk"), ("3", "Embed"), ("4", "Store"), ("5", "Question"), ("6", "Search"), ("7", "Top k"), ("8", "Prompt"), ("9", "LLM")]
+    for i, (n, name) in enumerate(steps):
+        x = 60 + i * 110
+        col = YELLOW if i < 4 else (GREEN if i < 7 else BLUE)
+        b += f'<rect x="{x}" y="170" width="96" height="56" rx="8" fill="{col}" stroke="{INK}" stroke-width="1.4"/>'
+        b += t(x + 48, 192, n, size=12, weight=800, anchor="middle", color=SOFT)
+        b += t(x + 48, 214, name, size=13.5, weight=800, anchor="middle")
+        if i < 8:
+            b += f'<path d="M{x + 97},198 h11" stroke="{INK}" stroke-width="1.6" marker-end="url(#head)"/>'
+    b += f'<path d="M170,236 v12 h670 v-12" fill="none" stroke="{GOOD}" stroke-width="2"/>'
+    b += t(505, 268, "Retrieval metrics check steps 2–7: right chunks?", size=13, weight=800, anchor="middle", color=GOOD)
+    b += f'<path d="M940,236 v12 h96 v-12" fill="none" stroke="#7C3AED" stroke-width="2"/>'
+    b += t(988, 268, "Generation", size=12.5, weight=800, anchor="middle", color="#7C3AED")
+    b += t(988, 288, "step 9: good answer?", size=11.5, anchor="middle", color="#7C3AED")
+    # eval box
+    b += note(170, 370, 760, 160, ORANGE, rot=0.4)
+    b += t(550, 405, "EVAL", size=22, weight=800, anchor="middle")
+    b += t(550, 433, "run the golden questions through the pipeline,", size=14, anchor="middle")
+    b += t(550, 455, "compare its chunks and answers with the KNOWN right ones", size=14, anchor="middle")
+    b += t(550, 495, "→  scores, e.g. Recall@5 · MRR · Faithfulness", size=15, weight=800, anchor="middle", font=MONO)
+    b += t(550, 517, "(module 03 BM25 on T1–T9: Hit 0.60, Recall@5 0.48, MRR 0.20)", size=12, anchor="middle", color=SOFT)
+    b += note(30, 385, 120, 110, GREEN, rot=-1, tape=False)
+    b += t(90, 425, ["golden", "dataset", "T1–T10"], size=13.5, weight=800, anchor="middle")
+    b += arrow(155, 430, 190, 430)
+    b += arrow(330, 368, 330, 318, color=SOFT)
+    b += t(318, 348, "questions in", size=12, anchor="end", color=SOFT, italic=True)
+    b += arrow(770, 318, 770, 368, color=SOFT)
+    b += t(782, 348, "chunks + answers out", size=12, color=SOFT, italic=True)
+    b += t(W / 2, 575, "Runs when YOU change something, not when a user asks a question.", size=15, weight=800, anchor="middle")
+    svg(W, H, b, "eval-outside-pipeline", "01-rag", "Eval sits outside the RAG pipeline: golden questions go in, the pipeline's chunks and answers come out, and eval compares them with the known right answers; retrieval metrics check steps 2 to 7 and generation metrics check step 9.")
+
+
+def eval_when():
+    W, H = 1100, 490
+    b = title(W, "When does eval run? Three moments", "Most important: offline, every time you change something.")
+    cards = [(YELLOW, "1  While building", "offline", ["after EVERY change", "(chunk size, k, model, prompt)"], '"chunk 256 → 512:', 'did Recall@5 go up?"', True),
+             (GREEN, "2  Before release", "a quality gate", ["run the golden dataset", "like unit tests in CI"], '"scores dropped?', '→ don\'t ship"', False),
+             (BLUE, "3  In production", "online", ["sample real answers:", "LLM judge, user thumbs up/down"], '"failures → new', 'golden questions"', False)]
+    for i, (col, head, sub, lines, e1, e2, star) in enumerate(cards):
+        x = 50 + i * 345
+        b += note(x, 130, 310, 260, col, rot=(-0.7, 0.6, -0.5)[i])
+        b += t(x + 155, 175, head, size=19, weight=800, anchor="middle")
+        b += t(x + 155, 200, sub, size=13.5, anchor="middle", color=ACCENT, weight=800)
+        b += t(x + 155, 245, lines, size=14, anchor="middle")
+        b += f'<rect x="{x + 25}" y="300" width="260" height="62" rx="8" fill="#FFFFFF" stroke="#00000020"/>'
+        b += t(x + 155, 326, [e1, e2], size=12.5, anchor="middle", font=MONO)
+        if star:
+            b += i_spark(x + 285, 155, 0.75, fill=ACCENT)
+        if i < 2:
+            b += arrow(x + 315, 260, x + 340, 260)
+    b += f'<path d="M930,395 C930,450 205,450 205,397" fill="none" stroke="{SOFT}" stroke-width="2" stroke-dasharray="6 6" marker-end="url(#head)"/>'
+    b += t(W / 2, 470, "production failures feed back into the golden dataset", size=13, anchor="middle", color=SOFT, italic=True)
+    svg(W, H, b, "eval-when", "01-rag", "Eval runs at three moments: offline after every change while building, as a quality gate before release, and online in production on sampled answers, whose failures feed back into the golden dataset.")
+
+
 if __name__ == "__main__":
+    eval_outside_pipeline()
+    eval_when()
     rag_pipeline_example()
     context_window()
     lost_in_the_middle()

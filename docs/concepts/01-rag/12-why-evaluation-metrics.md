@@ -1,6 +1,6 @@
 # 12. Evaluation metrics: why and what
 
-> ⏱ 10 min · Prerequisites: [Testing a RAG system](06-evaluating-rag.md) · [← Advanced RAG patterns](11-advanced-rag-patterns.md) · [Learning path](README.md) · [Next: The golden dataset →](13-golden-dataset.md)
+> ⏱ 15 min · Prerequisites: [Testing a RAG system](06-evaluating-rag.md) · [← Advanced RAG patterns](11-advanced-rag-patterns.md) · [Learning path](README.md) · [Next: The golden dataset →](13-golden-dataset.md)
 
 ## In one sentence
 
@@ -29,6 +29,54 @@ retriever, a reranker, the prompt, or the LLM itself. **Did the system get bette
 
 > 💡 You already did this by hand in module 01: tick the facts, count file hits and chunk
 > hits. Metrics are the same idea, made automatic and comparable.
+
+## Where does eval fit? Outside the pipeline
+
+**Eval** (short for *evaluation*) is **not a step inside** the RAG pipeline. The pipeline
+*answers* questions; eval *checks* the pipeline from the outside, like an exam with an answer key:
+
+![Eval sits outside the RAG pipeline: golden questions go in, chunks and answers come out, and eval compares them with the known right answers](../../assets/images/01-rag/eval-outside-pipeline.svg)
+
+1. Take the questions from your **golden dataset** (e.g. T1–T10).
+2. Run each one through the **normal pipeline** (steps 5–9).
+3. Compare the **chunks** it retrieved and the **answer** it wrote with the known right ones.
+4. Turn that comparison into **scores**: Recall@K, MRR, faithfulness…
+
+Each part of the pipeline has a metric that checks it:
+
+| Pipeline step ([the RAG pipeline](README.md#the-whole-idea-on-one-page-the-rag-pipeline)) | What can go wrong | Metric that catches it |
+|---|---|---|
+| 2. Chunk | The answer is cut in half | Recall@K |
+| 3–6. Embed, store, search | The wrong chunks are found | Recall@K, Hit rate, MRR |
+| 7. Top k / reranking | Good chunks too far down, or too much noise | Precision@K, NDCG |
+| 9. LLM | Invents facts, or answers the wrong question | Faithfulness, answer relevancy |
+| The whole pipeline | The final answer is wrong | Factual correctness |
+
+### When does eval run?
+
+![Eval runs at three moments: offline while building, before release as a gate, and in production on samples](../../assets/images/01-rag/eval-when.svg)
+
+| Moment | How | Why |
+|---|---|---|
+| **1. While building** (offline) ⭐ | Run the golden dataset after **every** change: chunk size, `k`, model, prompt | To know if the change helped. This is what you did with T1–T10. |
+| **2. Before release** | The golden dataset is a **gate**: scores must not drop | Catch regressions, like unit tests in CI |
+| **3. In production** (online) | Check samples of real answers (LLM judge, users' thumbs up/down) | Find new failures, and add them to the golden dataset |
+
+So eval does **not** run when a user asks a question. It runs when **you** change something (and
+on samples in production).
+
+### Eval vs. a check step inside the pipeline
+
+Some advanced patterns add a check **inside** the pipeline, such as
+[Corrective RAG or a fact-check step](11-advanced-rag-patterns.md#step-6--check-the-answer). Don't
+mix them up:
+
+| | Eval | Check step (Corrective / Self-RAG / fact-check) |
+|---|---|---|
+| Where | **Outside** the pipeline | **Inside** the pipeline, an extra step |
+| When | When you change something (and on samples) | On **every** user question |
+| Purpose | Measure quality, catch regressions | Fix *this* answer before the user sees it |
+| Needs known right answers? | Yes: the golden dataset | No |
 
 ## Measure each part, so you know where it broke
 
@@ -83,6 +131,13 @@ faithfulness; otherwise it's just an opinion.
 
 Generation. The right chunks are being retrieved, but the LLM adds things that aren't in them:
 improve the prompt or add a fact-check step.
+</details>
+
+<details>
+<summary>2b. Does eval run every time a user asks a question?</summary>
+
+No. Eval sits outside the pipeline and runs when you change something (and on samples in
+production). A check step like Corrective RAG is what runs on every question.
 </details>
 
 <details>

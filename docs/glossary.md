@@ -89,6 +89,8 @@ page that explains the term in depth.
 | **Factual correctness** | Whether the answer matches the golden answer. End-to-end metric. |
 | **Context precision / context recall** | LLM-judged versions of precision and recall for the retrieved chunks (e.g. in RAGAS). |
 | **RAGAS** | A popular open-source library for RAG evaluation metrics and synthetic test data. |
+| **Eval (evaluation)** | Measuring a RAG system's quality with numbers against a golden dataset. Sits outside the pipeline and runs when you change something. See [Where does eval fit?](concepts/01-rag/12-why-evaluation-metrics.md#where-does-eval-fit-outside-the-pipeline) |
+| **Offline / online eval** | Offline: run the golden dataset while building. Online: check samples of real production answers. |
 | **Regression** | Something that worked before and broke after a change. The golden dataset catches regressions. |
 | **Dense retrieval** | Search with embeddings (vectors where every number is used). Another name for semantic search. |
 | **Sparse retrieval** | Search with word counts (each document uses only a few of all possible words). Another name for lexical search / BM25. |
