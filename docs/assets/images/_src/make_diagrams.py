@@ -1914,7 +1914,140 @@ def eval_when():
     svg(W, H, b, "eval-when", "01-rag", "Eval runs at three moments: offline after every change while building, as a quality gate before release, and online in production on sampled answers, whose failures feed back into the golden dataset.")
 
 
+# ---------------------------------------------------------------------------
+# Diagrams: capstone project (my_claude)
+# ---------------------------------------------------------------------------
+CAP = "capstone"
+
+
+def _comp(x, y, w, h, name, sub, built, col):
+    """A component box: solid + check when built, dashed + 'planned' when not yet."""
+    if built:
+        out = f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="9" fill="{col}" stroke="{INK}" stroke-width="1.6"/>'
+        out += check(x + w - 16, y + 16, 0.55)
+    else:
+        out = f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="9" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.8" stroke-dasharray="6 4"/>'
+        out += t(x + w - 10, y + 16, "planned", size=10.5, anchor="end", color=SOFT, italic=True)
+    out += t(x + 12, y + 25, name, size=13.5, weight=800, font=MONO, color=INK if built else SOFT)
+    out += t(x + 12, y + 45, sub, size=12, color=SOFT)
+    return out
+
+
+def capstone_architecture():
+    W, H = 1100, 700
+    b = title(W, "my_claude: architecture", "A small Claude Code: it indexes a codebase, then answers questions about it (and later, changes it).")
+    # user + repl
+    b += note(40, 120, 150, 90, PINK, rot=-1, tape=False) + i_chat(115, 152) + t(115, 195, "you, in a terminal", size=12.5, anchor="middle", weight=700)
+    b += arrow(195, 165, 250, 165)
+    b += _comp(255, 125, 590, 80, "main.py  (the chat loop)", "/ask <question>   ·   /show_semantic_index   ·   /exit      (rich UI)", True, YELLOW)
+    b += t(255 + 295, 225, "↓ uses ↓", size=12, anchor="middle", color=SOFT)
+    # three columns
+    cols = [(40, "1 · CONTEXT: find the right code", GREEN), (420, "2 · LLM: think and answer", BLUE), (800, "3 · SUPPORT", PURPLE)]
+    for x, head, col in cols:
+        b += note(x, 240, 350 if x < 800 else 260, 300, col, rot=0, tape=False)
+        b += t(x + 15, 265, head, size=14, weight=800)
+    comps = [
+        (55, 280, "code_parser.py", "tree-sitter: whole functions/classes", True, "#FFFFFF"),
+        (55, 340, "semantic_chroma.py", "embed chunks → ChromaDB (meaning)", True, "#FFFFFF"),
+        (55, 400, "keyword index", "Elasticsearch BM25 (exact words)", False, "#FFFFFF"),
+        (55, 460, "graph index", "Neo4j (calls, imports)", False, "#FFFFFF"),
+        (435, 280, "llm/factory.py", "OpenAI or Anthropic, from config", True, "#FFFFFF"),
+        (435, 340, "retriever + RRF", "hybrid search → top k chunks", False, "#FFFFFF"),
+        (435, 400, "agent + tools", "read / grep / edit / run tests", False, "#FFFFFF"),
+        (435, 460, "memory", "chat history, summaries", False, "#FFFFFF"),
+        (815, 280, "config.yaml + .env", "settings + secrets", True, "#FFFFFF"),
+        (815, 340, "observability/logger", "our logs at DEBUG", True, "#FFFFFF"),
+        (815, 400, "tracing + evals", "LangSmith, golden set", False, "#FFFFFF"),
+    ]
+    for x, y, name, sub, built, col in comps:
+        b += _comp(x, y, 320 if x < 800 else 230, 52, name, sub, built, col)
+    # storage row
+    b += t(40, 575, "STORAGE", size=14, weight=800, color=ACCENT)
+    stores = [(40, ".chromadb/", "in the folder you run from", True), (300, "Elasticsearch :9200", "Docker · not used yet", False),
+              (560, "Neo4j :7474/:7687", "Docker or Aura · not used yet", False), (820, "LLM APIs", "OpenAI / Anthropic, keys in .env", True)]
+    for x, name, sub, built in stores:
+        b += i_db(x + 22, 618, 0.7) if "API" not in name else i_plug(x + 22, 618, 0.7)
+        b += t(x + 48, 612, name, size=13, weight=800, font=MONO, color=INK if built else SOFT)
+        b += t(x + 48, 632, sub, size=11.5, color=SOFT)
+    b += check(60, 680, 0.55) + t(75, 684, "built", size=12.5, weight=700)
+    b += f'<rect x="135" y="672" width="22" height="16" rx="4" fill="#FFFFFF" stroke="#9CA3AF" stroke-dasharray="4 3"/>' + t(165, 684, "planned", size=12.5, weight=700)
+    svg(W, H, b, "capstone-architecture", CAP, "my_claude architecture: a chat loop on top of three groups. Context: code parser and ChromaDB index built; Elasticsearch, Neo4j, retriever planned. LLM: model factory built; agent, tools and memory planned. Support: config and logger built; tracing and evals planned.")
+
+
+def capstone_indexing():
+    W, H = 1100, 520
+    b = title(W, "What happens when my_claude starts", "The first run indexes the folder you're in. Later runs reuse the saved index.")
+    steps = [(YELLOW, "1  Find files", "get_source_files()", ["code + text files,", "skip .venv, .git,", "node_modules…"]),
+             (GREEN, "2  Cut into chunks", "parse_file()", ["code: tree-sitter →", "whole functions/classes", "text: 50 lines, 10 overlap"]),
+             (BLUE, "3  Embed", "embed_query()", ["OpenAI", "text-embedding-3-small", "(1 call per chunk)"]),
+             (PURPLE, "4  Store", "collection.upsert()", ["ChromaDB in .chromadb/", "id = file::name::line", "+ file, lines, type"])]
+    for i, (col, head, fn, lines) in enumerate(steps):
+        x = 45 + i * 262
+        b += note(x, 130, 240, 250, col, rot=(-0.7, 0.6, -0.5, 0.7)[i])
+        b += t(x + 120, 172, head, size=18, weight=800, anchor="middle")
+        b += t(x + 120, 198, fn, size=12.5, anchor="middle", font=MONO, color=ACCENT, weight=700)
+        b += t(x + 120, 245, lines, size=13.5, anchor="middle")
+        if i < 3:
+            b += arrow(x + 243, 255, x + 260, 255, width=2)
+    b += note(45, 405, 1010, 92, "#FFFFFF", rot=0, tape=False)
+    b += t(70, 435, "On sample_project:", size=14, weight=800)
+    b += t(240, 435, "13 files → 28 chunks (27 classes, 1 function). Biggest: TaskService, 4,543 characters.", size=14, font=FONT)
+    b += t(70, 465, "Next runs:", size=14, weight=800)
+    b += t(240, 465, "the index already has chunks, so it is loaded as is (it does not notice code changes yet).", size=14)
+    svg(W, H, b, "capstone-indexing", CAP, "my_claude indexing: find source files, cut code into whole functions and classes with tree-sitter, embed each chunk with OpenAI, store in ChromaDB with file, line and type metadata. sample_project gives 28 chunks.")
+
+
+def capstone_run_modes():
+    W, H = 1100, 470
+    b = title(W, "Two ways to run my_claude", "Inside the capstone folder while developing, or from ANY project like the real `claude` command.")
+    cards = [(YELLOW, "A · Inside capstone_project/", ["cd capstone_project", "uv sync", "uv run my_claude"], "indexes capstone_project itself"),
+             (GREEN, "B · From any project (installed)", ["cd capstone_project", "uv tool install --editable . --python 3.12", "cd ~/any/project && my_claude"], "indexes ~/any/project")]
+    for i, (col, head, cmds, idx) in enumerate(cards):
+        x = 50 + i * 520
+        b += note(x, 130, 480, 230, col, rot=(-0.6, 0.6)[i])
+        b += t(x + 25, 170, head, size=18, weight=800)
+        for j, c in enumerate(cmds):
+            b += f'<rect x="{x + 25}" y="{188 + j * 40}" width="430" height="32" rx="6" fill="#FFFFFF" stroke="#00000020"/>'
+            b += t(x + 37, 209 + j * 40, "$ " + c, size=12.5, font=MONO)
+        b += t(x + 25, 338, "→ " + idx, size=14, weight=800, color=ACCENT)
+    rows = [("Where .env is read from", "always capstone_project/.env (found from main.py's folder)"),
+            ("Where .chromadb/ is made", "the folder you run my_claude in (one index per project)")]
+    for j, (k, v) in enumerate(rows):
+        b += t(60, 400 + j * 28, k, size=13.5, weight=800)
+        b += t(300, 400 + j * 28, v, size=13.5)
+    svg(W, H, b, "capstone-run-modes", CAP, "Two ways to run my_claude: with uv run inside capstone_project, or installed with uv tool install --editable and run as my_claude from any project folder; .env always comes from capstone_project and .chromadb is created in the folder you run from.")
+
+
+def capstone_roadmap():
+    W, H = 1100, 560
+    b = title(W, "Build plan: one course section at a time", "Each phase adds one capability, using what the matching module taught.")
+    phases = [("1", "Index the code", "tree-sitter + ChromaDB", "modules 01–02", "done", GREEN),
+              ("2", "/ask with RAG", "search → top k → LLM", "module 01", "next", YELLOW),
+              ("3", "Hybrid search", "+ Elasticsearch BM25, RRF", "modules 03–04", "todo", "#FFFFFF"),
+              ("4", "Code graph", "+ Neo4j: calls, imports", "module 05", "todo", "#FFFFFF"),
+              ("5", "Agent + tools", "read, grep, edit, run tests", "agentic AI pages", "todo", "#FFFFFF"),
+              ("6", "Memory", "chat history, summaries", "context engineering", "todo", "#FFFFFF"),
+              ("7", "Evals + tracing", "golden set, LangSmith", "RAG Part D, section 4", "todo", "#FFFFFF")]
+    for i, (n, head, what, src, status, col) in enumerate(phases):
+        r, c = divmod(i, 4)
+        x = 45 + c * 258 + (129 if r else 0)
+        y = 135 + r * 195
+        b += note(x, y, 238, 170, col, rot=0, tape=False)
+        b += badge(x + 26, y + 28, n, r=15, fill=GREEN if status == "done" else "#FFFFFF")
+        b += t(x + 50, y + 34, head, size=16, weight=800)
+        b += t(x + 20, y + 72, what, size=13.5)
+        b += t(x + 20, y + 100, "learned in: " + src, size=12, color=SOFT, italic=True)
+        lbl = {"done": "✓ done", "next": "→ next", "todo": "to do"}[status]
+        b += t(x + 218, y + 150, lbl, size=13, weight=800, anchor="end", color=GOOD if status == "done" else (ACCENT if status == "next" else SOFT))
+    b += t(W / 2, 540, "Phase 1 needs one fix to be fully done: re-index when the code changes.", size=14, weight=700, anchor="middle")
+    svg(W, H, b, "capstone-roadmap", CAP, "Seven build phases for my_claude: index the code (done), ask with RAG (next), hybrid search, code graph, agent with tools, memory, evals and tracing, each matched to the course module that teaches it.")
+
+
 if __name__ == "__main__":
+    capstone_architecture()
+    capstone_indexing()
+    capstone_run_modes()
+    capstone_roadmap()
     eval_outside_pipeline()
     eval_when()
     rag_pipeline_example()

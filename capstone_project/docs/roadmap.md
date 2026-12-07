@@ -1,0 +1,83 @@
+# Roadmap
+
+> [← Capstone home](../README.md) · [Architecture](architecture.md) · Course roadmap: [all 5 sections](../../docs/course-roadmap.md)
+
+## The plan: one phase per course topic
+
+![Seven build phases: index the code (done), ask with RAG (next), hybrid search, code graph, agent and tools, memory, evals and tracing](../../docs/assets/images/capstone/capstone-roadmap.svg)
+
+Each phase adds **one** capability, using what the matching module taught you. Tick the boxes as
+you go.
+
+### Phase 1 · Index the code ✅ (one fix left)
+
+- [x] Find source files, skip `.venv`, `.git`, `node_modules`…
+- [x] Chunk code with tree-sitter (whole functions / classes), text with a sliding window
+- [x] Embed with OpenAI and store in ChromaDB with file, name, type and lines
+- [x] `/show_semantic_index` to look inside
+- [ ] **Re-index when the code changes** (today, an existing index is reused even if files changed)
+
+📚 Learned in: [modules 01–02](../../modules/README.md), [chunking](../../docs/concepts/01-rag/02-chunking.md), [AST chunking](../../docs/concepts/01-rag/07-chunking-code-with-ast.md)
+
+### Phase 2 · `/ask` with RAG ← next
+
+- [ ] Embed the question, query ChromaDB (top k), build the prompt, call `get_llm()`
+- [ ] Answer with `file:line` citations (each chunk already has `source` and `start_line`)
+- [ ] Say "not found" instead of guessing
+
+📚 Learned in: [module 01](../../modules/01-rag/README.md), [the RAG pipeline](../../docs/concepts/01-rag/README.md#the-whole-idea-on-one-page-the-rag-pipeline)
+
+### Phase 3 · Hybrid search
+
+- [ ] Index the same chunks in Elasticsearch (BM25)
+- [ ] Search both, merge with RRF
+
+📚 Learned in: [modules 03–04](../../modules/README.md), [Hybrid RAG](../../docs/concepts/01-rag/10-hybrid-rag.md)
+
+### Phase 4 · Code graph
+
+- [ ] Extract calls / imports into Neo4j (from tree-sitter, or with an LLM)
+- [ ] Answer "who calls X?" and "what does X trigger?"
+
+📚 Learned in: [module 05](../../modules/05-graphrag/README.md), [Graph RAG](../../docs/concepts/03-graph-rag/README.md)
+
+### Phase 5 · Agent + tools
+
+- [ ] Tools: read a file, grep, list files, edit a file, run tests
+- [ ] Let the agent choose a search (semantic / keyword / graph) per question
+- [ ] Guardrails: step limits, ask before editing
+
+📚 Learned in: [Agentic AI](../../docs/concepts/02-agentic-ai/README.md), [module 04's call limits](../../modules/04-hybridrag/README.md)
+
+### Phase 6 · Memory
+
+- [ ] Remember the conversation (checkpointer, thread id)
+- [ ] Summarize long chats; remember user preferences across sessions
+
+📚 Learned in: [Context engineering](../../docs/concepts/04-context-engineering/README.md)
+
+### Phase 7 · Evals + tracing
+
+- [ ] A golden dataset of questions about a test repo (start with T1–T10)
+- [ ] Recall@K, MRR, faithfulness after every change; LangSmith tracing
+
+📚 Learned in: [RAG Part D](../../docs/concepts/01-rag/12-why-evaluation-metrics.md), course section 4
+
+## Known issues (from the code review)
+
+| # | Issue | Why it matters | Suggested fix |
+|---|---|---|---|
+| 1 | The index is never refreshed: if `.chromadb/` has chunks, it's loaded as is | Edited or deleted files keep their old chunks | A `/index` command that rebuilds; or compare file modification times |
+| 2 | One embedding API call **per chunk** (`embed_query` in a loop) | Slow and costly for big repos | `embedder.embed_documents([...])` in batches, then one `upsert` per batch |
+| 3 | Whole classes are one chunk (e.g. `TaskService`, 4,543 chars) | Blurry matching; big prompts | Split large classes into one chunk per method, with a "file · class" header ([page 7](../../docs/concepts/01-rag/07-chunking-code-with-ast.md#how-to-improve-it)) |
+| 4 | Top-level constants and decorators aren't in any chunk (e.g. `TASK_LIMITS`, `@dataclass`) | Questions about them can't be answered (like test T1) | A "rest of the file" chunk; start chunks at the first decorator |
+| 5 | `.env.example` has `LANGSMITH_TRACING=true` with an empty key | Failed tracing calls | Default to `false` until the key is set |
+| 6 | `tree-sitter-languages` is no longer maintained (needs Python 3.12 and `tree-sitter<0.22`, shows a `FutureWarning`) | Upgrades will get harder | Later: switch to `tree-sitter-language-pack` |
+| 7 | Small clean-ups: unused imports (`Language`, `Parser`, `get_language`), `get_embedder()` built twice, mixed 1/2/4-space indentation | Readability | Tidy when touching those files |
+
+**Already fixed:**
+
+| Issue | Fix |
+|---|---|
+| Chunk names and text were shifted when a file had non-ASCII characters (`'skService:\n'` instead of `TaskService`) | Slice tree-sitter's **byte** offsets on the bytes, then decode ([details](architecture.md#flow-1--start-up-indexing-the-codebase)) |
+| The "unknown command" help listed `ask <question>` and `show_semantic_index` without the `/` | Help text now matches: `/ask`, `/show_semantic_index`, `/exit` |

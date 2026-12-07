@@ -23,6 +23,10 @@ explain the "why", not just the "what".
   unless asked; it's test input for the RAG/agent exercises.
 - `capstone_project/`: the final capstone (package `my_claude`). Keep it separate from
   learning code. It has its own uv project: run `uv sync` / `uv run` inside that folder.
+  Its docs live in `capstone_project/docs/` (architecture, setup, roadmap, decisions). When the
+  code changes, update the architecture table, tick the roadmap phases, keep the known-issues
+  table current, and add a row to `decisions.md` for each new design choice. Capstone diagrams
+  are the `capstone_*()` functions in `make_diagrams.py` (images in `docs/assets/images/capstone/`).
 - When adding a module or concept page, also add it to the index tables in `README.md` and
   to the topic's learning-path `README.md`.
 
