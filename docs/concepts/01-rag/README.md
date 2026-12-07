@@ -63,7 +63,7 @@ flowchart TB
 
 | # | Page | You will learn | Time |
 |---|---|---|---|
-| 12 | [Evaluation metrics: why and what](12-why-evaluation-metrics.md) | Why numbers beat opinions; the three levels; which metric points to which layer. | 10 min |
+| 12 | [Evaluation metrics: why and what](12-why-evaluation-metrics.md) | Why numbers beat opinions; where eval fits (outside the pipeline) and when it runs; which metric points to which layer. | 15 min |
 | 13 | [The golden dataset](13-golden-dataset.md) | The "answer key" every metric needs: fields, question types, size, and how it grows. | 15 min |
 | 14 | [Retrieval metrics](14-retrieval-metrics.md) | Precision, recall, @K, hit rate, MRR, NDCG, with real numbers from our code. | 25 min |
 | 15 | [Generation and end-to-end metrics](15-generation-metrics.md) | Faithfulness, answer relevancy, correctness, and the full cheat sheet. | 15 min |
@@ -115,6 +115,11 @@ prompt) → **G**eneration = step 9 (the LLM answers).
 > 📖 **Analogy: an open-book exam.** *Prepare* = putting sticky notes in your textbook before the
 > exam. *Answer* = reading the question, flipping to the right notes, and writing the answer from
 > them. Without RAG it's a closed-book exam: the LLM answers from memory, and may guess.
+
+> 📏 **And eval?** Evaluation is **not** a step in this pipeline. It sits *outside* and checks it:
+> golden questions go in, the chunks and answers that come out are compared with the known right
+> ones. It runs when you change something, not on every question.
+> → [Where does eval fit?](12-why-evaluation-metrics.md#where-does-eval-fit-outside-the-pipeline)
 
 Every "kind of RAG" in this path is the **same pipeline with one or two steps swapped**: AST
 changes step 2, BM25 changes steps 3–4 and 6, hybrid runs two searches in step 6, Graph RAG
