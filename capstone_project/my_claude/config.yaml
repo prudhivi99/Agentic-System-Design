@@ -1,0 +1,17 @@
+# Settings that are NOT secret. Secrets (API keys, passwords) stay in ../.env.
+embeddings:
+  provider: openai
+  model: text-embedding-3-small
+
+chromadb:
+  persist_dir: .chromadb/        # relative to the folder you run my_claude from
+  collection_name: codebase
+
+elasticsearch:
+  url: http://localhost:9200
+  index_name: codebase
+
+llm:
+ provider: openai        # openai | anthropic
+ model: gpt-4o
+

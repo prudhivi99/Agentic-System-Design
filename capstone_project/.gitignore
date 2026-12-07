@@ -1,0 +1,13 @@
+# Secrets: never commit (copy .env.example to .env instead)
+.env
+
+# Vector store data (ChromaDB writes here)
+.chromadb/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environment (made by `uv sync`)
+.venv/

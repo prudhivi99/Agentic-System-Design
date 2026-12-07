@@ -20,13 +20,13 @@ flowchart LR
 
 | Step | What | Link |
 |---|---|---|
-| 0 | Install tools and run your first script | [Environment setup](docs/setup/environment.md) |
+| 0 | Install tools and run your first script | [Environment setup](docs/setup/environment.md), [uv for beginners](docs/setup/uv.md) |
 | 1 | Learn RAG: why, chunking, embeddings, chunk size and k, when (not) to use, testing | [RAG learning path](docs/concepts/01-rag/README.md) |
 | 2 | Run the RAG agent and do the experiments | [Module 01 – RAG](modules/01-rag/README.md), [Module 02 – AST chunking](modules/02-semanticrag-with-ast/README.md), [Module 03 – Lexical RAG](modules/03-lexicalrag/README.md), [Module 04 – Hybrid RAG](modules/04-hybridrag/README.md) |
 | 2b | Learn Graph RAG, then run its module | [Graph RAG learning path](docs/concepts/03-graph-rag/README.md), [Module 05 – Graph RAG](modules/05-graphrag/README.md) |
 | 3 | Learn agents: the loop, building blocks, agentic RAG, use cases | [Agentic AI learning path](docs/concepts/02-agentic-ai/README.md) |
 | 3b | Learn context engineering: the context window, short- and long-term memory | [Context engineering learning path](docs/concepts/04-context-engineering/README.md) |
-| 4 | Build the final project | [Project](project/README.md) |
+| 4 | Build the final project | [Project](capstone_project/README.md) |
 
 Stuck on a word? → [Glossary](docs/glossary.md)
 
@@ -108,7 +108,7 @@ Agentic-System-Design/
 ├── pyproject.toml, uv.lock← one shared Python environment (uv)
 ├── .env.example           ← API key names (copy to .env)
 ├── docs/
-│   ├── setup/             ← environment setup
+│   ├── setup/             ← environment setup, uv guide (commands for beginners)
 │   ├── concepts/
 │   │   ├── 01-rag/        ← RAG learning path (15 pages)
 │   │   ├── 02-agentic-ai/ ← Agentic AI learning path (4 pages)
@@ -121,7 +121,7 @@ Agentic-System-Design/
 │   └── glossary.md        ← terms and definitions
 ├── modules/               ← one numbered folder per course module (code + notes)
 ├── sample_data/           ← shared data the exercises run against
-└── project/               ← final capstone project
+└── capstone_project/      ← final capstone project (its own uv env)
 ```
 
 > 💡 Main diagrams are illustrated SVG images (made by `docs/assets/images/_src/make_diagrams.py`).
