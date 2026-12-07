@@ -46,3 +46,6 @@ env/
 node_modules/
 npm-debug.log
 yarn-error.log
+
+# Vector store data made by my_claude /index (in whatever folder it runs). Rebuild with /index.
+.chromadb/

@@ -17,11 +17,12 @@ explain the "why", not just the "what".
 - `docs/assets/images/NN-topic/`: images used in the docs.
 - `docs/references.md`: posts, articles and images collected while learning.
 - `docs/course-roadmap.md`: the course's 5 sections. When a topic gets a doc or module, link it
-  there and update its status (✅ / 🟡 / ⚪). The capstone is an AI coding agent (`project/`).
+  there and update its status (✅ / 🟡 / ⚪). The capstone is an AI coding agent (`capstone_project/`).
 - `docs/glossary.md`: add new terms here as they come up.
 - `sample_data/`: shared data the exercises run against. Don't edit `sample_project`
   unless asked; it's test input for the RAG/agent exercises.
-- `project/`: the final capstone. Keep it separate from learning code.
+- `capstone_project/`: the final capstone (package `my_claude`). Keep it separate from
+  learning code. It has its own uv project: run `uv sync` / `uv run` inside that folder.
 - When adding a module or concept page, also add it to the index tables in `README.md` and
   to the topic's learning-path `README.md`.
 

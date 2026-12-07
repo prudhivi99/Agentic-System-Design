@@ -1,5 +1,8 @@
 # Environment setup
 
+> New to uv? Read [uv for beginners](uv.md) first: what uv is, why we use it, every command
+> you need, the capstone setup, and fixes for common problems.
+
 ## 1. Clone the repo
 
 ```bash
@@ -40,6 +43,8 @@ uv run modules/01-rag/1_semantic_rag.py
 ```
 
 ## Common tasks
+
+Full list (and the capstone's commands): [uv for beginners](uv.md).
 
 | I want to… | Command |
 |---|---|
