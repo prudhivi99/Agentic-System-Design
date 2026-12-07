@@ -264,43 +264,6 @@ def i_stack(x, y, s=1.0):
 # ---------------------------------------------------------------------------
 # Diagrams: RAG
 # ---------------------------------------------------------------------------
-def rag_overview():
-    W, H = 1100, 660
-    b = title(W, "RAG in 2 steps", "Prepare your data once. Then answer every question with the right pieces.")
-
-    def row(y, label, label_color, steps, colors):
-        out = t(60, y - 14, label, size=17, weight=800, color=label_color)
-        xs = [60, 320, 580, 840]
-        for i, ((head, line, icon), col, x) in enumerate(zip(steps, colors, xs)):
-            out += note(x, y, 200, 170, col, rot=(-1.2, 0.8, -0.6, 1.0)[i])
-            out += badge(x + 26, y + 28, i + 1)
-            out += icon(x + 100, y + 72)
-            out += t(x + 100, y + 125, head, size=18, weight=700, anchor="middle")
-            out += t(x + 100, y + 148, line, size=13.5, anchor="middle", color=SOFT)
-            if i < 3:
-                out += arrow(x + 208, y + 85, x + 252, y + 85)
-        return out
-
-    b += row(150, "STEP 1 · PREPARE  (once, before any question)", ACCENT, [
-        ("Documents", "files, PDFs, code", i_stack),
-        ("Chunk", "cut into small pieces", i_scissors),
-        ("Embed", "each piece → numbers", i_numbers),
-        ("Store", "in a vector database", i_db),
-    ], [YELLOW, GREEN, BLUE, PURPLE])
-    b += row(420, "STEP 2 · ANSWER  (every question)", ACCENT, [
-        ("Question", "turned into numbers too", i_chat),
-        ("Find k closest", "most similar pieces", i_search),
-        ("Add to prompt", "question + those pieces", i_plus_doc),
-        ("LLM answers", "using the pieces", i_spark),
-    ], [PINK, YELLOW, GREEN, BLUE])
-    # link the database to the search step
-    b += arrow(940, 330, 420, 418, bend=0.12, dashed=True, color=SOFT)
-    b += t(700, 372, "search the stored pieces", size=14, anchor="middle", color=SOFT, italic=True)
-    b += t(W / 2, 636, "R = Retrieve the right pieces  ·  A = Augment the prompt with them  ·  G = Generate the answer",
-           size=16, weight=600, anchor="middle")
-    svg(W, H, b, "rag-overview", "01-rag", "RAG in two steps: prepare the data once (documents, chunk, embed, store), then answer each question (question, find k closest, add to prompt, LLM answers).")
-
-
 def with_without_rag():
     W, H = 1100, 560
     b = title(W, "Without RAG vs. With RAG", 'Question: "How many tasks can a free user create?"')
@@ -1851,7 +1814,47 @@ def ltm_types():
     svg(W, H, b, "ltm-types", CE, "Four kinds of long-term memory: preferences, facts (semantic), episodes (episodic) and skills (procedural); they are extracted from chats by an LLM, stored in a database and loaded into new chats.")
 
 
+def rag_pipeline_example():
+    W, H = 1100, 690
+    b = title(W, "The RAG pipeline, with real data", 'Module 01 on sample_project. Question: "What is the task limit for a free user?"')
+
+    def row(y, label, sub, steps, colors, width, gap):
+        out = t(55, y - 14, label, size=17, weight=800, color=ACCENT)
+        out += t(55 + len(label) * 12.5 + 14, y - 14, sub, size=13.5, color=SOFT, italic=True)
+        for i, ((n, head, line, data), col) in enumerate(zip(steps, colors)):
+            x = 50 + i * (width + gap)
+            out += note(x, y, width, 175, col, rot=(-0.8, 0.6, -0.5, 0.7, -0.6)[i])
+            out += badge(x + 24, y + 26, n, r=14)
+            out += t(x + width / 2, y + 66, head, size=17, weight=800, anchor="middle")
+            out += t(x + width / 2, y + 90, line, size=12.5, anchor="middle", color=SOFT)
+            out += f'<rect x="{x + 12}" y="{y + 108}" width="{width - 24}" height="52" rx="7" fill="#FFFFFF" stroke="#00000020"/>'
+            out += t(x + width / 2, y + 129, data, size=12, anchor="middle", font=MONO, weight=700)
+            if i < len(steps) - 1:
+                out += arrow(x + width + 3, y + 88, x + width + gap - 3, y + 88, width=2.2)
+        return out
+
+    b += row(150, "PREPARE", "(once, at startup)", [
+        (1, "Load", "read the files", ["13 .py files", "30,503 chars"]),
+        (2, "Chunk", "cut into pieces", ["173 chunks", "of ≤ 256 chars"]),
+        (3, "Embed", "text → numbers", ["MiniLM: 384", "numbers each"]),
+        (4, "Store", "save to search later", ["Chroma", "vector DB"]),
+    ], [YELLOW, GREEN, BLUE, PURPLE], 230, 40)
+    b += arrow(960, 330, 360, 418, bend=0.05, dashed=True, color=SOFT)
+    b += t(700, 366, "step 6 searches the stored index", size=13, color=SOFT, italic=True)
+    b += row(425, "ANSWER", "(every question)", [
+        (5, "Question", "the user asks", ['"task limit for', 'a free user?"']),
+        (6, "Search", "embed it, find nearest", ["compare with", "173 vectors"]),
+        (7, "Top k", "keep the best", ["5 chunks", "(k = 5)"]),
+        (8, "Prompt", "question + chunks", ["system prompt +", "question + 5 chunks"]),
+        (9, "LLM", "writes the answer", ["gpt-4o-mini", '→ "10 tasks"']),
+    ], [PINK, YELLOW, GREEN, BLUE, ORANGE], 178, 27)
+    b += t(W / 2, 640, "R = retrieval (steps 5–7)   ·   A = augmented prompt (step 8)   ·   G = generation (step 9)", size=15, weight=800, anchor="middle")
+    b += t(W / 2, 668, "Steps 1–4: counts measured on sample_project. Steps 6–9: what is supposed to happen; run module 01 to see the real search.", size=12.5, anchor="middle", color=SOFT)
+    svg(W, H, b, "rag-pipeline-example", "01-rag", "The RAG pipeline with real data: prepare once by loading 13 files, cutting 173 chunks, embedding each into 384 numbers and storing them in Chroma; answer each question by embedding it, finding the nearest chunks, keeping the top 5, building the prompt and letting gpt-4o-mini answer.")
+
+
 if __name__ == "__main__":
+    rag_pipeline_example()
     context_window()
     lost_in_the_middle()
     context_techniques()
@@ -1894,7 +1897,6 @@ if __name__ == "__main__":
     ast_tree()
     ast_vs_characters()
     ast_uses()
-    rag_overview()
     with_without_rag()
     chunking()
     overlap()
