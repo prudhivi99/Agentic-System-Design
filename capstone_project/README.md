@@ -22,6 +22,12 @@
 
 ## Architecture at a glance
 
+![my_claude in one picture: start-up steps A to C, then the /ask steps 1 to 9](../docs/assets/images/capstone/capstone-big-picture.svg)
+
+**A–C** run once at start-up (start, initialize, index). **1–9** run on every `/ask`: you →
+`main.py` → orchestrator → agent factory → LLM + tool → retriever → vector store, and the
+answer comes back. Each step explained: [Architecture](docs/architecture.md#the-whole-system-in-one-picture).
+
 ![my_claude architecture: chat loop on top of context, LLM and support components; built parts solid, planned parts dashed](../docs/assets/images/capstone/capstone-architecture.svg)
 
 Solid boxes are built; dashed boxes are planned. How each part works, the code map and the
