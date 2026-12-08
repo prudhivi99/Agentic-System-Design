@@ -1,6 +1,6 @@
 # Architecture
 
-> [← Capstone home](../README.md) · [Setup](setup.md) · [Roadmap](roadmap.md) · [Design decisions](decisions.md)
+> [← Capstone home](../README.md) · [Setup](setup.md) · [Vector stores](vector-stores.md) · [Roadmap](roadmap.md) · [Design decisions](decisions.md)
 
 ## In one sentence
 
@@ -26,17 +26,23 @@ course:
 |---|---|---|
 | `my_claude/main.py` | The chat loop: reads commands (`/ask`, `/show_semantic_index`, `/exit`), builds the index on start, prints answers as Markdown | ✅ |
 | `my_claude/context/indexers/code_parser.py` | Cuts files into chunks: code with **tree-sitter** (whole functions / classes), text files with a 50-line sliding window (10 lines overlap) | ✅ |
-| `my_claude/context/indexers/semantic_chroma.py` | Embeds each chunk with OpenAI and saves it in **ChromaDB** with its file, name, type and lines | ✅ |
+| `my_claude/context/indexers/factory.py` | `get_indexer()` / `get_index_inspector()`: reads `config.yaml` and returns the Chroma, Qdrant or Qdrant-hybrid version ([how it picks](vector-stores.md#part-3--how-my_claude-picks-one-configyaml)) | ✅ |
+| `my_claude/context/indexers/semantic_chroma.py` | Embeds each chunk with OpenAI and saves it in **ChromaDB** with its file, name, type and lines; `show_index()` | ✅ |
+| `my_claude/context/indexers/semantic_qdrant.py` | Same chunks, saved in **Qdrant** with one dense vector each (`QdrantVectorStore.from_documents`, batches of 50) | ✅ |
+| `my_claude/context/indexers/hybrid_qdrant.py` | Same chunks, saved in **Qdrant** with a dense vector **and** a sparse BM25 vector (`Qdrant/bm25`, IDF in Qdrant) | ✅ |
+| `my_claude/context/qdrant_collection.py` | `collection_name(mode)`: `codebase_<folder>_<hash>_<mode>`, so projects and modes never share a Qdrant collection | ✅ |
 | `my_claude/llm/factory.py` | `get_llm()` / `get_embedder()`: builds the model named in `config.yaml` (OpenAI or Anthropic; OpenAI or HuggingFace embeddings) | ✅ |
 | `my_claude/config.py` + `config.yaml` | Loads non-secret settings: `from my_claude.config import config` | ✅ |
 | `my_claude/observability/logger.py` | `get_logger(__name__)`: our logs at DEBUG, noisy library logs hidden | ✅ |
+| `my_claude/context/retrievers/factory.py` | `get_retriever()`: returns the `retrieve()` that matches the indexer | ✅ |
 | `my_claude/context/retrievers/semantic_chroma.py` | `retrieve(query, k=5)`: embeds the question with the **same** embedder and asks ChromaDB for the 5 nearest chunks (with file, name, lines, distance) | ✅ |
-| `my_claude/agent/tools.py` | `@tool search_codebase(query)`: calls `retrieve()` and formats the chunks as `File: … (lines …)`, `Type: … — name`, `Code: …` for the LLM | ✅ |
+| `my_claude/context/retrievers/semantic_qdrant.py` | `retrieve(query, k=5)`: the 5 nearest chunks in Qdrant by meaning | ✅ |
+| `my_claude/context/retrievers/hybrid_qdrant.py` | `retrieve(query, k=5)`: dense, sparse (BM25) or both merged with RRF inside Qdrant, per `retrieval_mode` | ✅ |
+| `my_claude/agent/tools.py` | `@tool search_codebase(query)`: calls `get_retriever()(query, k=5)` and formats the chunks as `File: … (lines …)`, `Type: … — name`, `Code: …` for the LLM | ✅ |
 | `my_claude/agent/factory.py` | `build_agent()`: `create_agent(llm, tools=[search_codebase], system_prompt=…)`. The prompt says: always search first, cite files, functions and lines, say so if not found | ✅ |
 | `my_claude/agent/orchestrator.py` | `handle_query(question)`: builds the agent, runs it, returns the final message's text | ✅ |
-| keyword index (Elasticsearch) | BM25 search for exact names and error messages | phase 3 |
 | graph index (Neo4j) | Calls and imports between functions | phase 4 |
-| hybrid retriever + RRF | Merges semantic + keyword (+ graph) results | phase 3 |
+| keyword index (Elasticsearch) | Not needed for now: Qdrant hybrid does BM25 + RRF ([why](vector-stores.md#why-do-we-need-a-second-vector-store)) | dropped for now |
 | more tools | Read a file, grep, edit, run tests | phase 5 |
 | memory | Chat history and summaries | phase 6 |
 
@@ -46,12 +52,16 @@ New to the code? Start here. There are **two paths**: the *write* path builds th
 start-up, and the *read* path answers every `/ask`. Both use the **same embedder** from
 `llm/factory.py`, which is why a question and a chunk can be compared at all.
 
-![Code map: main.py starts the write path (indexers into ChromaDB) and the read path (orchestrator, agent factory, search tool, retriever)](../../docs/assets/images/capstone/capstone-code-map.svg)
+![Code map: main.py starts the write path (indexer factory, chosen indexer, into Qdrant or ChromaDB) and the read path (orchestrator, agent factory, search tool, chosen retriever)](../../docs/assets/images/capstone/capstone-code-map.svg)
+
+`<store>` is `semantic_chroma`, `semantic_qdrant` or `hybrid_qdrant`. The two `factory.py`
+files pick it from `config.yaml`, so the indexer and the retriever always match. ChromaDB vs.
+Qdrant, and semantic vs. hybrid, are explained in [Vector stores](vector-stores.md).
 
 | Folder | Path | Job |
 |---|---|---|
-| `context/indexers/` | write | Turn files into chunks and store them |
-| `context/retrievers/` | read | Find the chunks that match a question |
+| `context/indexers/` | write | Turn files into chunks and store them (`factory.py` picks the store) |
+| `context/retrievers/` | read | Find the chunks that match a question (`factory.py` picks the store) |
 | `agent/` | read | The LLM + its tools, and the entry point `handle_query()` |
 | `llm/` | both | Build the LLM and the embedder from `config.yaml` |
 
@@ -59,11 +69,17 @@ start-up, and the *read* path answers every `/ask`. Both use the **same embedder
 
 ![my_claude start-up: find files, cut into chunks, embed, store in ChromaDB](../../docs/assets/images/capstone/capstone-indexing.svg)
 
+The diagram and the steps below show the ChromaDB version. The Qdrant indexers do the same
+steps 1–2; then `QdrantVectorStore.from_documents()` embeds the chunks in **batches of 50** and
+stores them (hybrid also adds a BM25 vector per chunk).
+
 ```
  run my_claude in a folder
       │
       ▼
- .chromadb/ already has chunks?  ── yes ──► load it, ready
+ get_indexer()        config.yaml → semantic_chroma, semantic_qdrant or hybrid_qdrant
+      ▼
+ index already has chunks?  ── yes ──► load it, ready
       │ no
       ▼
  get_source_files()   every code / text file, skipping .venv, .git, node_modules, dist, build
@@ -95,14 +111,15 @@ Same idea as [Chunking code with AST](../../docs/concepts/01-rag/07-chunking-cod
 
 ## Flow 2 · `/ask`: answering a question
 
-![The /ask flow in 9 steps across you, main.py, agent, LLM and the retriever with ChromaDB](../../docs/assets/images/capstone/capstone-ask-flow.svg)
+![The /ask flow in 9 steps across you, main.py, agent, LLM and the retriever with the vector store](../../docs/assets/images/capstone/capstone-ask-flow.svg)
 
 1. You type `/ask What is the task limit for a free user?`
 2. `main.py` calls `handle_query(question)` (`agent/orchestrator.py`).
 3. The agent sends the question **plus the tool list** (just `search_codebase` for now) to the LLM.
 4. The LLM replies: *"call `search_codebase` with these words"*. It chooses the search words itself.
-5. The tool calls `retrieve(query, k=5)`: embed the words with the same embedder, ask ChromaDB
-   for the 5 nearest chunks.
+5. The tool calls `retrieve(query, k=5)` (from `get_retriever()`): embed the words with the same
+   embedder, ask the vector store for the top 5 chunks. With hybrid Qdrant (the default) that's
+   two searches, by meaning and by BM25, merged with RRF ([details](vector-stores.md#b--how-a-question-is-searched)).
 6. The tool returns those 5 chunks as text, each with **file, line range, type and name**.
 7. The agent passes them back to the LLM.
 8. The LLM writes the answer, citing files, functions and lines (the system prompt asks for this).
@@ -126,6 +143,14 @@ steps 5–9, run by an agent.
 
 ### Tested without an API key
 
+**Qdrant (this version):** all five setups (Chroma; Qdrant semantic; Qdrant hybrid with
+`retrieval_mode` dense, sparse and hybrid) were run through the real `main.get_or_create_index()`,
+`/show_semantic_index` and `search_codebase`, with an in-memory Qdrant and stand-in models. Each
+stored **28 chunks**, a second start reused the index instead of re-indexing, and the tool
+returned results in every mode. Rankings per mode: [Vector stores](vector-stores.md#with-vs-without-hybrid-in-our-test).
+
+**ChromaDB (previous version):**
+
 Using the real indexer, retriever and tool, with a fake word-hashing embedder in place of OpenAI:
 `sample_project` indexed into **28 chunks**; `search_codebase("check_task_limit billing plan limit")`
 returned **5 chunks** (first: `billing.py`, lines 32–59, `BillingService`), about **8,700 characters**
@@ -135,8 +160,9 @@ handed to the LLM. `build_agent()` builds the usual `model ⇄ tools` loop.
 
 | What | Where | Lifetime |
 |---|---|---|
-| Chunk vectors + text | `.chromadb/` in the folder you run from | Until you delete the folder |
-| Keyword index | Elasticsearch in Docker (`es_data` volume) | Until `docker compose down -v` |
+| Chunk vectors + text (`provider: chroma`) | `.chromadb/` in the folder you run from | Until you delete the folder |
+| Chunk vectors + text, + BM25 vectors in hybrid (`provider: qdrant`, default) | Qdrant server (`QDRANT_URL`): collection `codebase_<folder>_<hash>_<mode>` | Until you delete the collection |
+| Keyword index | Elasticsearch in Docker (`es_data` volume): not used, Qdrant hybrid does BM25 | Until `docker compose down -v` |
 | Code graph | Neo4j in Docker (`neo4j_data` volume) or Aura | Until `docker compose down -v` |
 | Secrets | `capstone_project/.env` | Never committed |
 | Settings | `my_claude/config.yaml` | Committed |

@@ -12,7 +12,7 @@ cd capstone_project
 ```
 
 ```bash
-cp .env.example .env          # then fill in the keys (OPENAI_API_KEY at least)
+cp .env.example .env          # then fill in the keys (OPENAI_API_KEY at least, + Qdrant below)
 ```
 
 ```bash
@@ -26,8 +26,26 @@ docker compose up -d          # starts Elasticsearch + Neo4j (Docker Desktop mus
 > ⚠️ Set `NEO4J_PASSWORD` in `.env` (8+ characters) **before** the first `docker compose up`.
 > Neo4j only sets the password once; to change it later: `docker compose down -v`.
 
-> 💡 Right now only ChromaDB is used by the code. Elasticsearch and Neo4j are ready for
-> phases 3 and 4 of the [roadmap](roadmap.md), so `docker compose up` can wait until then.
+> 💡 The code uses **Qdrant** (default) or ChromaDB right now. Neo4j is for phase 4 of the
+> [roadmap](roadmap.md), and Elasticsearch isn't needed (Qdrant hybrid does BM25), so
+> `docker compose up` can wait.
+
+### Qdrant (the default vector store)
+
+`config.yaml` has `vector_store.provider: qdrant`, so my_claude needs a Qdrant server. Pick one:
+
+| Option | Steps | `.env` |
+|---|---|---|
+| **Qdrant Cloud** (free tier) | Sign up at <https://cloud.qdrant.io>, create a free cluster, copy its URL and an API key | `QDRANT_URL=https://….cloud.qdrant.io:6333` and `QDRANT_API_KEY=…` |
+| **Docker on your laptop** | `docker run -p 6333:6333 qdrant/qdrant` (dashboard: <http://localhost:6333/dashboard>) | `QDRANT_URL=http://localhost:6333`, key empty |
+| **No Qdrant** | In `config.yaml`, set `vector_store.provider: chroma` | nothing |
+
+> ⚠️ With `provider: qdrant` and an empty `QDRANT_URL`, the client tries `localhost:6333` and
+> start-up fails with a connection error.
+
+> 💡 The **first** hybrid run downloads the small `Qdrant/bm25` model (from HuggingFace) for the
+> BM25 vectors, so it needs internet once. ChromaDB vs. Qdrant, and semantic vs. hybrid:
+> [Vector stores](vector-stores.md).
 
 ## 2. Run it
 
@@ -63,8 +81,9 @@ my_claude
   tool has its own copy of the packages, and this updates it.
 - **`.env` is still found**: `load_dotenv()` searches upward from `main.py`'s folder, not from
   the folder you're in, so it always reads `capstone_project/.env`.
-- **`.chromadb/` is made in the folder you run from** (`persist_dir` in `config.yaml` is a
-  relative path), so each project gets its own index.
+- **Each project gets its own index.** With ChromaDB, `.chromadb/` is made in the folder you run
+  from (`persist_dir` is a relative path). With Qdrant, the collection name includes that
+  folder's name and a hash of its path: `codebase_<folder>_<hash>_<mode>`.
 - To remove the command: `uv tool uninstall my-claude`.
 
 ## 3. Commands inside the chat
@@ -72,15 +91,16 @@ my_claude
 | Command | What it does | Status |
 |---|---|---|
 | `/ask <question>` | Ask about the codebase: the agent searches and answers with file and line references | ✅ |
-| `/show_semantic_index` | Show every chunk: file, name, lines, first 5 embedding numbers | ✅ |
+| `/show_semantic_index` | Show every chunk in the index (Chroma or Qdrant): file, name, lines, and the first 5 embedding numbers (not shown for hybrid) | ✅ |
 | `/exit` or `/quit` | Quit | ✅ |
 
-## 4. The three stores
+## 4. The stores
 
 | Store | Finds code by | Runs where | Install needed? | Used yet? |
 |---|---|---|---|---|
-| ChromaDB | meaning (vectors) | inside Python, saved to `.chromadb/` | No, it's a Python package | ✅ |
-| Elasticsearch | exact words (BM25) | Docker container, port 9200 | Docker | phase 3 |
+| Qdrant | meaning, exact words (BM25), or both | Qdrant Cloud, or Docker port 6333 | an account, or Docker | ✅ default |
+| ChromaDB | meaning (vectors) | inside Python, saved to `.chromadb/` | No, it's a Python package | ✅ with `provider: chroma` |
+| Elasticsearch | exact words (BM25) | Docker container, port 9200 | Docker | not needed (Qdrant hybrid) |
 | Neo4j | connections (graph) | Docker container, ports 7474 / 7687 | Docker | phase 4 |
 
 Neo4j has a web UI at <http://localhost:7474> (log in with `NEO4J_USERNAME` / `NEO4J_PASSWORD`).
@@ -98,8 +118,8 @@ docker compose down           # stop them (data is kept)
 
 | File | Holds | Committed? | Example |
 |---|---|---|---|
-| `my_claude/config.yaml` | Settings that are safe to share | ✅ Yes | LLM `provider: openai`, `model: gpt-4o`, embedding model, index names |
-| `.env` | **Secrets** | ❌ Never | `OPENAI_API_KEY`, `NEO4J_PASSWORD` |
+| `my_claude/config.yaml` | Settings that are safe to share | ✅ Yes | LLM `provider: openai`, `model: gpt-4o`, embedding model, `vector_store.provider`, `rag.mode`, `retrieval_mode` |
+| `.env` | **Secrets** | ❌ Never | `OPENAI_API_KEY`, `QDRANT_URL`, `QDRANT_API_KEY`, `NEO4J_PASSWORD` |
 
 To switch the LLM to Claude: in `config.yaml` set `llm.provider: anthropic` and a Claude model
 name, and put `ANTHROPIC_API_KEY` in `.env`.

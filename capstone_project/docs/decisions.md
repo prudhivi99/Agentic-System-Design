@@ -22,6 +22,12 @@ change your mind, add a new row instead of deleting the old one; the history is 
 | 13 | Folder layout | One `rag.py`, split by job | **`indexers/` (write) vs. `retrievers/` (read) vs. `agent/`** | Each part can change on its own: e.g. add an Elasticsearch indexer + retriever without touching the agent |
 | 14 | Chunks per search | 3, 5, 10 | **k = 5** | Same default as module 01; whole classes are big, so more would cost a lot of tokens |
 | 15 | How answers are shown | Plain `print`, Rich markup, Rich Markdown | **`rich.markdown.Markdown`** | LLM answers are Markdown; markup mode broke on `[…]` in code |
+| 16 | Vector store (revisits 2) | Chroma only, Qdrant only, both | **Both, Qdrant by default** | Qdrant can store dense + sparse vectors and do hybrid search; Chroma stays for offline use with no setup ([compare](vector-stores.md#part-1--chromadb-vs-qdrant)) |
+| 17 | Keyword search (revisits 3) | Elasticsearch + our own RRF, Qdrant sparse vectors | **Qdrant `Qdrant/bm25` sparse vectors, RRF inside Qdrant** | One database and one indexer instead of two; both vectors live in one point, so they can't get out of sync |
+| 18 | How to switch stores | `if` statements in `main.py` and the tool, a factory | **`indexers/factory.py` + `retrievers/factory.py`, read from `config.yaml`** | The agent and `main.py` don't change when a store is added (same idea as `llm/factory.py`) |
+| 19 | Qdrant collection names | One `codebase` collection, one per project, one per project + mode | **`codebase_<folder>_<hash>_<mode>`** | Qdrant is one shared server: projects must not mix, and a hybrid search on a semantic collection crashes |
+| 20 | What the hybrid collection stores | Only the vectors for the chosen `retrieval_mode`, always both | **Always dense + sparse** | `retrieval_mode` (dense / sparse / hybrid) can change without re-indexing |
+| 21 | BM25 IDF | Model only (TF), IDF modifier in Qdrant | **`modifier: IDF` on the sparse vectors** | `Qdrant/bm25` only counts words; without IDF, `self` weighs as much as `AuthError` |
 
 ✍️ TODO: add your own rows as you build phases 2–7 (for example: top k, how to merge results,
 which tools the agent gets, how memory is stored).

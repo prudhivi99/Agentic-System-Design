@@ -94,6 +94,10 @@ page that explains the term in depth.
 | **Regression** | Something that worked before and broke after a change. The golden dataset catches regressions. |
 | **Dense retrieval** | Search with embeddings (vectors where every number is used). Another name for semantic search. |
 | **Sparse retrieval** | Search with word counts (each document uses only a few of all possible words). Another name for lexical search / BM25. |
+| **Dense vs. sparse vector** | Dense: a fixed list of numbers, all used (an embedding, e.g. 1,536 numbers). Sparse: only the words present in a text, each with a weight; the rest are zero and not stored. See [Vector stores](../capstone_project/docs/vector-stores.md#a--what-is-stored). |
+| **Qdrant** | A vector database server (cloud or Docker). Can store dense and sparse vectors together and do hybrid search with RRF built in. See [ChromaDB vs. Qdrant](../capstone_project/docs/vector-stores.md#part-1--chromadb-vs-qdrant). |
+| **Collection** | A named set of stored items in a vector database, like a table. my_claude uses one per project (and per mode in Qdrant). |
+| **Point** (Qdrant) | One stored item in Qdrant: an id, its vectors and a payload (our chunk text + file, name, lines). |
 | **Candidates** | The first, wide set of results from one or more retrievers, before fusion and reranking. |
 | **DeepEval** | An open-source library for evaluating LLM apps, including RAG metrics such as faithfulness. |
 | **Graph RAG** | RAG that stores relationships as a graph and answers by following them. See [Graph RAG](concepts/03-graph-rag/README.md). |

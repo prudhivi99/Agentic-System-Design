@@ -7,7 +7,7 @@
 
 | | |
 |---|---|
-| 📍 **Status** | Phases 1–2 work: indexing + `/ask` (an agent with a search tool) · Phase 3 (hybrid search) is next · [full roadmap](docs/roadmap.md) |
+| 📍 **Status** | Phases 1–3 work: indexing, `/ask` (an agent with a search tool), hybrid search with Qdrant · Phase 4 (code graph) is next · [full roadmap](docs/roadmap.md) |
 | 🧭 **New here?** | Read this page, then [Architecture](docs/architecture.md). Words you don't know → [glossary](../docs/glossary.md) |
 | 🛠️ **Run it** | [Setup and running](docs/setup.md) |
 
@@ -27,7 +27,11 @@
 Solid boxes are built; dashed boxes are planned. How each part works, the code map and the
 `/ask` flow step by step: [Architecture](docs/architecture.md).
 
-![The /ask flow in 9 steps across you, main.py, agent, LLM and the retriever with ChromaDB](../docs/assets/images/capstone/capstone-ask-flow.svg)
+![The /ask flow in 9 steps across you, main.py, agent, LLM and the retriever with the vector store](../docs/assets/images/capstone/capstone-ask-flow.svg)
+
+Chunks are stored in **Qdrant** (default: hybrid search, meaning + exact words) or
+**ChromaDB** (meaning only, no setup); `config.yaml` picks. The difference, with diagrams:
+[Vector stores](docs/vector-stores.md).
 
 ## Quick start
 
@@ -36,7 +40,7 @@ cd capstone_project
 ```
 
 ```bash
-cp .env.example .env      # first time: add OPENAI_API_KEY
+cp .env.example .env      # first time: add OPENAI_API_KEY, QDRANT_URL, QDRANT_API_KEY
 ```
 
 ```bash
@@ -47,6 +51,7 @@ uv sync
 uv run my_claude
 ```
 
+No Qdrant yet? Set `vector_store.provider: chroma` in `my_claude/config.yaml`.
 Then try `/ask What does this project do?`, `/show_semantic_index` to see the indexed chunks, or `/exit` to quit. Running it from
 other projects, Docker, Neo4j Aura and more: [Setup and running](docs/setup.md).
 
@@ -58,11 +63,12 @@ capstone_project/
 ├── docs/
 │   ├── architecture.md     ← every component, the start-up and /ask flows
 │   ├── setup.md            ← install, run (here or from any project), stores, settings
+│   ├── vector-stores.md    ← ChromaDB vs. Qdrant, semantic vs. hybrid
 │   ├── roadmap.md          ← 7 build phases + known issues
 │   └── decisions.md        ← why each tool was chosen
 ├── pyproject.toml, uv.lock ← its own uv project (Python 3.12)
 ├── .env.example            ← key names (copy to .env, never commit .env)
-├── docker-compose.yml      ← Elasticsearch + Neo4j (phases 3 and 4)
+├── docker-compose.yml      ← Elasticsearch + Neo4j (Neo4j for phase 4)
 └── my_claude/              ← the agent package
     ├── main.py             ← the chat loop: `my_claude`
     ├── config.yaml         ← settings that are safe to commit (models, index names)
@@ -74,11 +80,18 @@ capstone_project/
     ├── llm/
     │   └── factory.py      ← get_llm(), get_embedder(): OpenAI or Anthropic
     ├── context/
+    │   ├── qdrant_collection.py    ← Qdrant collection name per project + mode
     │   ├── indexers/       ← WRITE path: build the index
+    │   │   ├── factory.py          ← get_indexer(): picks one of the 3 below from config.yaml
     │   │   ├── code_parser.py      ← tree-sitter: files → function / class chunks
-    │   │   └── semantic_chroma.py  ← chunks → embeddings → ChromaDB
+    │   │   ├── semantic_chroma.py  ← chunks → embeddings → ChromaDB
+    │   │   ├── semantic_qdrant.py  ← chunks → embeddings → Qdrant
+    │   │   └── hybrid_qdrant.py    ← chunks → embeddings + BM25 vectors → Qdrant
     │   └── retrievers/     ← READ path: find chunks for a question
-    │       └── semantic_chroma.py  ← retrieve(query, k=5)
+    │       ├── factory.py          ← get_retriever(): matches the indexer
+    │       ├── semantic_chroma.py  ← retrieve(query, k=5) by meaning
+    │       ├── semantic_qdrant.py  ← retrieve(query, k=5) by meaning
+    │       └── hybrid_qdrant.py    ← retrieve(query, k=5): meaning + BM25, merged with RRF
     └── observability/
         └── logger.py       ← get_logger(): our logs at DEBUG, library logs quiet
 ```
@@ -89,7 +102,7 @@ capstone_project/
 |---|---|---|---|
 | 01 – RAG | Semantic search over the codebase | 1–2 | ✅ index · ✅ `/ask` |
 | 02 – AST chunking | Chunks = whole functions / classes (tree-sitter, many languages) | 1 | ✅ |
-| 03 / 04 – Lexical, hybrid | Elasticsearch BM25 + RRF merge | 3 | ⚪ |
+| 03 / 04 – Lexical, hybrid | Qdrant: BM25 sparse vectors + dense, merged with RRF ([vector stores](docs/vector-stores.md)) | 3 | ✅ |
 | 05 – Graph RAG | Neo4j code graph: calls, imports | 4 | ⚪ |
 | Agentic AI | `/ask` is an agent with a search tool ✅; more tools (read, grep, edit, run tests) to come | 2, 5 | 🟡 |
 | Context engineering | Chat memory, summaries | 6 | ⚪ |

@@ -15,6 +15,8 @@ def get_indexer():
    elif provider == "qdrant":
        from .semantic_qdrant import index_codebase
    else:
+       if mode == "hybrid":
+           logger.warning("rag.mode is hybrid but Chroma has no BM25: using semantic Chroma")
        from .semantic_chroma import index_codebase
 
 
