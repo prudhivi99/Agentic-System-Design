@@ -7,6 +7,41 @@
 **`my_claude` is a small Claude Code: it indexes the codebase in the folder you run it from,
 and (as it grows) answers questions about that code and changes it.**
 
+## The whole system in one picture
+
+Start here. This is the "whiteboard" view: every part of my_claude, and the order in which
+they call each other. **Letters A–C** happen once when my_claude starts. **Numbers 1–9** happen
+every time you type `/ask`.
+
+![my_claude in one picture: start-up steps A to C, then the /ask steps 1 to 9 from you through main.py, orchestrator, agent factory, LLM, tool, retriever and the vector store](../../docs/assets/images/capstone/capstone-big-picture.svg)
+
+**At start-up (once):**
+
+| Step | Name | What happens | Code |
+|---|---|---|---|
+| A | Starting | You run `my_claude`; the chat loop starts | `main.py`: `run()` |
+| B | Initialize | Build the LLM and the embedder from `config.yaml` | `main.py`: `initialize()` |
+| C | Indexing / ingestion | Cut the folder's files into chunks, embed them, store them. Skipped if the index already has chunks | `get_or_create_index()` → `indexers/` → Qdrant or ChromaDB |
+
+**On every `/ask`:**
+
+| Step | What happens | Code |
+|---|---|---|
+| 1 | You type `/ask <question>` | `main.py` |
+| 2 | The chat loop hands the question to the orchestrator | `handle_query()` in `agent/orchestrator.py` |
+| 3 | The orchestrator **creates** the agent | `build_agent()` in `agent/factory.py` |
+| 4 | The agent gets an LLM | `get_llm()` in `llm/factory.py` |
+| 5 | …and its tools (today just one) | `search_codebase` in `agent/tools.py` |
+| 6 | The LLM decides to search and calls the tool with its own search words | the agent loop (`create_agent`) |
+| 7 | The tool asks the retriever | `get_retriever()` → `retrieve(q, k=5)` |
+| 8 | The retriever searches the store and gets the top 5 chunks back | `retrievers/` → Qdrant or ChromaDB |
+| 9 | The chunks go back to the LLM, which writes the answer; `main.py` prints it as Markdown | `console.print(Markdown(answer))` |
+
+The dashed box is **the agent = LLM + tools**: steps 6–8 can repeat if the LLM wants to search
+again. The green box is **context**: indexers *write* the store (step C), retrievers *read* it
+(step 8). More detail: the [code map](#code-map-which-file-calls-which) (which file imports
+which) and [Flow 2](#flow-2--ask-answering-a-question) (the same 9 steps as a timeline).
+
 ## The big picture
 
 ![my_claude architecture: chat loop on top of context, LLM and support components, with storage below](../../docs/assets/images/capstone/capstone-architecture.svg)

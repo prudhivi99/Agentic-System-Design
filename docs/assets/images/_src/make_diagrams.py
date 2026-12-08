@@ -2213,7 +2213,82 @@ def capstone_store_switch():
     svg(W, H, b, "capstone-store-switch", CAP, "config.yaml picks the vector store: provider chroma uses semantic_chroma.py, provider qdrant with mode semantic uses semantic_qdrant.py, provider qdrant with mode hybrid uses hybrid_qdrant.py, where retrieval_mode chooses dense, sparse or hybrid search.")
 
 
+def capstone_big_picture():
+    W, H = 1100, 850
+    b = title(W, "my_claude in one picture: who calls whom", "Letters A–C happen once at start-up. Numbers 1–9 happen on every /ask.")
+
+    def box(x, y, w, name, sub, col, mono=True):
+        out = f'<rect x="{x + 3}" y="{y + 4}" width="{w}" height="62" rx="10" fill="#000" opacity="0.07"/>'
+        out += f'<rect x="{x}" y="{y}" width="{w}" height="62" rx="10" fill="{col}" stroke="{INK}" stroke-width="1.6"/>'
+        out += t(x + w / 2, y + 27, name, size=14, weight=800, anchor="middle", font=MONO if mono else FONT)
+        out += t(x + w / 2, y + 48, sub, size=12, anchor="middle", color=SOFT)
+        return out
+
+    def step(x, y, n, text, anchor="start", col=ACCENT):
+        """A numbered badge followed by its label."""
+        out = badge(x, y, n, r=12, fill="#FFFFFF")
+        dx = 18 if anchor == "start" else -18
+        return out + t(x + dx, y + 5, text, size=12.5, weight=800, anchor=anchor, color=col)
+
+    # the system boundary
+    b += f'<rect x="205" y="122" width="868" height="530" rx="22" fill="none" stroke="{BAD}" stroke-width="3"/>'
+    b += t(225, 145, "my_claude", size=13, weight=800, color=BAD, font=MONO)
+    # context region
+    b += f'<rect x="230" y="465" width="825" height="170" rx="16" fill="{GREEN}" opacity="0.45"/>'
+    b += t(250, 490, "CONTEXT  (context/): find the right code", size=13, weight=800, color=GOOD)
+    # the agent = LLM + tools
+    b += f'<rect x="812" y="150" width="246" height="268" rx="14" fill="none" stroke="{SOFT}" stroke-width="1.8" stroke-dasharray="7 5"/>'
+    b += t(935, 412, "the agent = LLM + tools", size=12, weight=700, anchor="middle", color=SOFT, italic=True)
+
+    # you
+    b += note(30, 300, 140, 120, PINK, rot=-1.5)
+    b += i_chat(100, 338) + t(100, 383, "you", size=15, weight=800, anchor="middle")
+    b += t(100, 404, "/ask …", size=12.5, anchor="middle", font=MONO)
+
+    b += box(245, 320, 210, "main.py", "run(): the chat loop", YELLOW)
+    b += box(245, 170, 210, "agent/orchestrator.py", "handle_query()", BLUE)
+    b += box(530, 170, 210, "agent/factory.py", "build_agent()", BLUE)
+    b += box(830, 170, 210, "LLM", "llm/factory.py: get_llm()", PURPLE, mono=False)
+    b += box(830, 320, 210, "agent/tools.py", "@tool search_codebase", BLUE)
+    b += box(255, 535, 215, "indexers/", "write: files → chunks → store", "#FFFFFF")
+    b += box(830, 535, 210, "retrievers/", "read: question → top 5", "#FFFFFF")
+    b += f'<rect x="563" y="539" width="200" height="62" rx="10" fill="#FFFFFF" stroke="{INK}" stroke-width="1.6"/>'
+    b += i_db(595, 570, 0.8) + t(690, 566, "Qdrant or", size=13.5, weight=800, anchor="middle") + t(690, 586, "ChromaDB", size=13.5, weight=800, anchor="middle")
+
+    # every /ask: 1-9
+    b += arrow(172, 352, 242, 352) + step(186, 330, 1, "")
+    b += arrow(300, 318, 300, 236) + step(282, 277, 2, "")
+    b += arrow(457, 201, 527, 201) + step(492, 160, 3, "", ) + t(492, 252, "creates", size=11.5, anchor="middle", color=SOFT, italic=True)
+    b += arrow(742, 201, 827, 201) + step(785, 178, 4, "", )
+    b += arrow(700, 234, 827, 340, bend=-0.08) + step(705, 300, 5, "tools=[search]")
+    b += arrow(935, 234, 935, 317) + step(950, 276, 6, "call the tool")
+    b += arrow(935, 384, 935, 532) + step(950, 455, 7, "retrieve(q, k=5)")
+    b += arrow(827, 557, 766, 557) + arrow(766, 585, 827, 585) + step(797, 523, 8, "")
+    b += t(797, 614, "top 5 back", size=11.5, anchor="middle", color=SOFT, italic=True)
+    b += arrow(400, 236, 400, 318, dashed=True) + step(415, 277, 9, "answer → printed as Markdown")
+    b += arrow(242, 372, 172, 386, dashed=True)
+
+    # start-up: A-C
+    b += arrow(300, 384, 330, 532, dashed=True, color=ACCENT) + step(338, 455, "C", "index once", col=ACCENT)
+    b += arrow(472, 566, 560, 566) + t(516, 556, "store", size=11.5, anchor="middle", color=SOFT, italic=True)
+
+    # start-up strip
+    b += t(40, 690, "START-UP (once, before the first /ask)", size=14, weight=800, color=ACCENT)
+    strip = [("A", "Starting", "run()"), ("B", "Initialize", "initialize(): LLM + embedder"), ("C", "Indexing / ingestion", "get_or_create_index()")]
+    for i, (n, head, fn) in enumerate(strip):
+        x = 40 + i * 350
+        b += note(x, 708, 320, 70, YELLOW if i < 2 else GREEN, rot=(-0.5, 0.5, -0.5)[i], tape=False)
+        b += badge(x + 28, 743, n, r=14)
+        b += t(x + 52, 737, head, size=15, weight=800)
+        b += t(x + 52, 760, fn, size=12, font=MONO, color=SOFT)
+        if i < 2:
+            b += arrow(x + 322, 743, x + 348, 743, width=2)
+    b += t(W / 2, 820, "Indexers and retrievers use the SAME embedder, and config.yaml picks the store (Qdrant or ChromaDB).", size=13, anchor="middle", color=SOFT)
+    svg(W, H, b, "capstone-big-picture", CAP, "my_claude in one picture. At start-up: A run, B initialize the LLM and embedder, C index the folder into Qdrant or ChromaDB. On every /ask: 1 you type /ask into main.py, 2 main calls handle_query in the orchestrator, 3 which creates the agent with agent/factory.py, 4 using the LLM from llm/factory.py and 5 the search_codebase tool, 6 the LLM calls the tool, 7 which calls the retriever, 8 which gets the top 5 chunks from the store, 9 the answer goes back and is printed as Markdown.")
+
+
 if __name__ == "__main__":
+    capstone_big_picture()
     capstone_chroma_vs_qdrant()
     capstone_semantic_vs_hybrid()
     capstone_store_switch()
