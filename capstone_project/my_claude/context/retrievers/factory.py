@@ -17,6 +17,8 @@ def get_retriever():
    elif provider == "qdrant":
        from .semantic_qdrant import retrieve
    else:
+       if mode == "hybrid":
+           logger.warning("rag.mode is hybrid but Chroma has no BM25: using semantic Chroma")
        from .semantic_chroma import retrieve
 
 

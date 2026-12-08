@@ -5,7 +5,7 @@ embeddings:
 
 chromadb:
   persist_dir: .chromadb/        # relative to the folder you run my_claude from
-  collection_name: codebase   # prefix only: real name is codebase_<folder>_<hash>_<mode> (see context/qdrant_collection.py)
+  collection_name: codebase      # each project has its own .chromadb/ folder, so one name is enough
 
 elasticsearch:
   url: http://localhost:9200
@@ -16,7 +16,7 @@ llm:
  model: gpt-4o
 
 rag:
-  mode: hybrid            # semantic | hybrid
+  mode: hybrid            # semantic | hybrid  (hybrid needs provider: qdrant)
 
 vector_store:
   provider: qdrant        # chroma | qdrant

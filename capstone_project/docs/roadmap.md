@@ -4,7 +4,7 @@
 
 ## The plan: one phase per course topic
 
-![Seven build phases: index the code (done), ask with RAG (next), hybrid search, code graph, agent and tools, memory, evals and tracing](../../docs/assets/images/capstone/capstone-roadmap.svg)
+![Seven build phases: index the code, ask with RAG and hybrid search (done), code graph (next), agent and tools, memory, evals and tracing](../../docs/assets/images/capstone/capstone-roadmap.svg)
 
 Each phase adds **one** capability, using what the matching module taught you. Tick the boxes as
 you go.
@@ -30,14 +30,20 @@ you go.
 
 📚 Learned in: [module 01](../../modules/01-rag/README.md), [the RAG pipeline](../../docs/concepts/01-rag/README.md#the-whole-idea-on-one-page-the-rag-pipeline)
 
-### Phase 3 · Hybrid search ← next
+### Phase 3 · Hybrid search ✅
 
-- [ ] Index the same chunks in Elasticsearch (BM25)
-- [ ] Search both, merge with RRF
+Built with **Qdrant** instead of Elasticsearch: one collection holds a dense and a BM25 vector
+per chunk, and Qdrant merges the two searches with RRF ([why, and how it works](vector-stores.md)).
+
+- [x] Store a BM25 (sparse) vector per chunk: `indexers/hybrid_qdrant.py` (`Qdrant/bm25`, IDF in Qdrant)
+- [x] Search both, merge with RRF: `retrievers/hybrid_qdrant.py` (`retrieval_mode: hybrid`)
+- [x] Switch store and mode in `config.yaml`: `indexers/factory.py`, `retrievers/factory.py`
+- [x] One Qdrant collection per project + mode: `context/qdrant_collection.py`
+- [ ] Compare dense vs. sparse vs. hybrid on real questions (T1–T10) with the real models
 
 📚 Learned in: [modules 03–04](../../modules/README.md), [Hybrid RAG](../../docs/concepts/01-rag/10-hybrid-rag.md)
 
-### Phase 4 · Code graph
+### Phase 4 · Code graph ← next
 
 - [ ] Extract calls / imports into Neo4j (from tree-sitter, or with an LLM)
 - [ ] Answer "who calls X?" and "what does X trigger?"
@@ -70,17 +76,22 @@ you go.
 
 | # | Issue | Why it matters | Suggested fix |
 |---|---|---|---|
-| 1 | The index is never refreshed: if `.chromadb/` has chunks, it's loaded as is | Edited or deleted files keep their old chunks | A `/index` command that rebuilds; or compare file modification times |
-| 2 | One embedding API call **per chunk** (`embed_query` in a loop) | Slow and costly for big repos | `embedder.embed_documents([...])` in batches, then one `upsert` per batch |
+| 1 | The index is never refreshed: if `.chromadb/` or the Qdrant collection has chunks, it's loaded as is | Edited or deleted files keep their old chunks | A `/index` command that rebuilds; or compare file modification times |
+| 2 | ChromaDB only: one embedding API call **per chunk** (`embed_query` in a loop). The Qdrant indexers already batch (50 per call) | Slow and costly for big repos | `embedder.embed_documents([...])` in batches, then one `upsert` per batch |
 | 3 | Whole classes are one chunk (e.g. `TaskService`, 4,543 chars) | Blurry matching; big prompts | Split large classes into one chunk per method, with a "file · class" header ([page 7](../../docs/concepts/01-rag/07-chunking-code-with-ast.md#how-to-improve-it)) |
 | 4 | Top-level constants and decorators aren't in any chunk (e.g. `TASK_LIMITS`, `@dataclass`) | Questions about them can't be answered (like test T1) | A "rest of the file" chunk; start chunks at the first decorator |
 | 5 | `.env.example` has `LANGSMITH_TRACING=true` with an empty key | Failed tracing calls | Default to `false` until the key is set |
 | 6 | `tree-sitter-languages` is no longer maintained (needs Python 3.12 and `tree-sitter<0.22`, shows a `FutureWarning`) | Upgrades will get harder | Later: switch to `tree-sitter-language-pack` |
 | 7 | Small clean-ups: unused imports (`Language`, `Parser`, `get_language` in `code_parser.py`; `ChatPromptTemplate`, `MessagesPlaceholder` in `agent/factory.py`), `get_embedder()` built twice, mixed 1/2/3/4-space indentation | Readability | Tidy when touching those files |
 | 8 | **No memory between questions**: each `/ask` starts a new message list | Follow-ups ("and the other one?") don't work | Phase 6: a checkpointer with a `thread_id` ([short-term memory](../../docs/concepts/04-context-engineering/02-short-term-memory.md)) |
-| 9 | A new agent, LLM client, ChromaDB client and embedder are built on **every** question | A little slower per question | Build once in `initialize()` and reuse |
+| 9 | A new agent, LLM client, database client and embedder (and, for hybrid, the BM25 model) are built on **every** question | A little slower per question | Build once in `initialize()` and reuse |
 | 10 | No limits on the agent loop | It could keep searching on a hard question | Add `ModelCallLimitMiddleware` / `ToolCallLimitMiddleware`, as in [module 04](../../modules/04-hybridrag/README.md) |
 | 11 | Each search returns 5 **whole** chunks; big classes make it large (~8,700 characters in our test, more with several searches) | Tokens and cost per question | Smaller chunks (issue 3), or trim long chunks in the tool |
+
+| 12 | The `distance` field means three different things: cosine distance in Chroma (lower = better), similarity in Qdrant dense (higher = better), an RRF score in hybrid | Easy to misread in logs; can't set one "good enough" cut-off | Rename it `score` and note per store which way is better; compare ranks, not scores |
+| 13 | `show_index()` in the Qdrant indexers reads at most 1,000 points (`scroll(limit=1000)`) | Big repos look cut off in `/show_semantic_index` | Loop with the `next_page_offset` that `scroll()` returns |
+| 14 | Old Qdrant collections are never deleted (one per project folder + mode) | The free cloud tier fills up over time | A `/drop_index` command, or delete them in the Qdrant dashboard |
+| 15 | The first hybrid run downloads `Qdrant/bm25` from HuggingFace | Fails offline or behind a strict firewall | Run once with internet; the model is cached after that |
 
 **Already fixed:**
 
@@ -90,3 +101,6 @@ you go.
 | The "unknown command" help listed `ask <question>` and `show_semantic_index` without the `/` | Help text now matches: `/ask`, `/show_semantic_index`, `/exit` |
 | Answers printed with `console.print(text)`: Rich read `[word]` as markup, so code vanished (`[c for c in items]`) or crashed (`[/ask]` → `MarkupError`) | Print with `Markdown(text)` |
 | Unreachable `return response["output"]` in `orchestrator.py` | Removed |
+| `main.py` and `agent/tools.py` imported `semantic_chroma` directly, so the new factories (and `provider: qdrant`) were never used | `main.py` uses `get_indexer()` / `get_index_inspector()`; the tool uses `get_retriever()` |
+| Hybrid collection created without the IDF modifier: BM25 without the "rare words count more" half | `sparse_vector_params={"modifier": models.Modifier.IDF}` |
+| `.env.example` had no `QDRANT_URL` / `QDRANT_API_KEY`; a `config.yaml` comment said Chroma names get the Qdrant suffix | Added the keys; comment corrected |

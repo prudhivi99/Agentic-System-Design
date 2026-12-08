@@ -1,7 +1,7 @@
 import os
 from langchain_qdrant import QdrantVectorStore, RetrievalMode, FastEmbedSparse
 from langchain_core.documents import Document
-from qdrant_client import QdrantClient
+from qdrant_client import QdrantClient, models
 
 
 from my_claude.config import config
@@ -94,6 +94,9 @@ def index_codebase(repo_path: str) -> QdrantVectorStore:
        docs, embedder,
        sparse_embedding=FastEmbedSparse(model_name="Qdrant/bm25"),
        retrieval_mode=RetrievalMode.HYBRID,
+       # The Qdrant/bm25 model only counts words in each chunk. IDF (rare words weigh more) is
+       # added by Qdrant at search time, but only if the collection is created with this modifier.
+       sparse_vector_params={"modifier": models.Modifier.IDF},
        url=url,
        api_key=api_key,
        collection_name=collection_name,

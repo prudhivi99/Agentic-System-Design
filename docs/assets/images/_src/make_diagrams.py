@@ -1948,12 +1948,12 @@ def capstone_architecture():
         b += t(x + 15, 265, head, size=14, weight=800)
     comps = [
         (55, 280, "code_parser.py", "tree-sitter: whole functions/classes", True, "#FFFFFF"),
-        (55, 340, "semantic_chroma.py", "embed chunks → ChromaDB (meaning)", True, "#FFFFFF"),
-        (55, 400, "keyword index", "Elasticsearch BM25 (exact words)", False, "#FFFFFF"),
+        (55, 340, "indexers/ (3 versions)", "Chroma · Qdrant · Qdrant hybrid", True, "#FFFFFF"),
+        (55, 400, "hybrid = dense + BM25", "Qdrant sparse vectors + RRF", True, "#FFFFFF"),
         (55, 460, "graph index", "Neo4j (calls, imports)", False, "#FFFFFF"),
         (435, 280, "llm/factory.py", "OpenAI or Anthropic, from config", True, "#FFFFFF"),
         (435, 340, "agent/ + retrievers/", "agent + search_codebase → top 5 chunks", True, "#FFFFFF"),
-        (435, 400, "more tools + hybrid", "read / edit / run tests; BM25 + RRF", False, "#FFFFFF"),
+        (435, 400, "more tools", "read / grep / edit / run tests", False, "#FFFFFF"),
         (435, 460, "memory", "chat history, summaries", False, "#FFFFFF"),
         (815, 280, "config.yaml + .env", "settings + secrets", True, "#FFFFFF"),
         (815, 340, "observability/logger", "our logs at DEBUG", True, "#FFFFFF"),
@@ -1963,7 +1963,7 @@ def capstone_architecture():
         b += _comp(x, y, 320 if x < 800 else 230, 52, name, sub, built, col)
     # storage row
     b += t(40, 575, "STORAGE", size=14, weight=800, color=ACCENT)
-    stores = [(40, ".chromadb/", "in the folder you run from", True), (300, "Elasticsearch :9200", "Docker · not used yet", False),
+    stores = [(40, "Qdrant  or  .chromadb/", "cloud / Docker, or a local folder", True), (300, "Elasticsearch :9200", "Docker · not needed now", False),
               (560, "Neo4j :7474/:7687", "Docker or Aura · not used yet", False), (820, "LLM APIs", "OpenAI / Anthropic, keys in .env", True)]
     for x, name, sub, built in stores:
         b += i_db(x + 22, 618, 0.7) if "API" not in name else i_plug(x + 22, 618, 0.7)
@@ -1971,7 +1971,7 @@ def capstone_architecture():
         b += t(x + 48, 632, sub, size=11.5, color=SOFT)
     b += check(60, 680, 0.55) + t(75, 684, "built", size=12.5, weight=700)
     b += f'<rect x="135" y="672" width="22" height="16" rx="4" fill="#FFFFFF" stroke="#9CA3AF" stroke-dasharray="4 3"/>' + t(165, 684, "planned", size=12.5, weight=700)
-    svg(W, H, b, "capstone-architecture", CAP, "my_claude architecture: a chat loop on top of three groups. Context: code parser and ChromaDB index built; Elasticsearch, Neo4j, retriever planned. LLM: model factory built; agent, tools and memory planned. Support: config and logger built; tracing and evals planned.")
+    svg(W, H, b, "capstone-architecture", CAP, "my_claude architecture: a chat loop on top of three groups. Context: code parser, three indexers (Chroma, Qdrant, Qdrant hybrid) and hybrid BM25 search built; Neo4j planned. LLM: model factory, agent and retrievers built; more tools and memory planned. Support: config and logger built; tracing and evals planned.")
 
 
 def capstone_indexing():
@@ -2023,8 +2023,8 @@ def capstone_roadmap():
     b = title(W, "Build plan: one course section at a time", "Each phase adds one capability, using what the matching module taught.")
     phases = [("1", "Index the code", "tree-sitter + ChromaDB", "modules 01–02", "done", GREEN),
               ("2", "/ask with RAG", "agent + search tool → LLM", "module 01", "done", GREEN),
-              ("3", "Hybrid search", "+ Elasticsearch BM25, RRF", "modules 03–04", "next", YELLOW),
-              ("4", "Code graph", "+ Neo4j: calls, imports", "module 05", "todo", "#FFFFFF"),
+              ("3", "Hybrid search", "Qdrant: dense + BM25, RRF", "modules 03–04", "done", GREEN),
+              ("4", "Code graph", "+ Neo4j: calls, imports", "module 05", "next", YELLOW),
               ("5", "Agent + tools", "read, grep, edit, run tests", "agentic AI pages", "todo", "#FFFFFF"),
               ("6", "Memory", "chat history, summaries", "context engineering", "todo", "#FFFFFF"),
               ("7", "Evals + tracing", "golden set, LangSmith", "RAG Part D, section 4", "todo", "#FFFFFF")]
@@ -2040,14 +2040,14 @@ def capstone_roadmap():
         lbl = {"done": "✓ done", "next": "→ next", "todo": "to do"}[status]
         b += t(x + 218, y + 150, lbl, size=13, weight=800, anchor="end", color=GOOD if status == "done" else (ACCENT if status == "next" else SOFT))
     b += t(W / 2, 540, "Still open from phase 1: re-index when the code changes (see known issues).", size=14, weight=700, anchor="middle")
-    svg(W, H, b, "capstone-roadmap", CAP, "Seven build phases for my_claude: index the code (done), ask with RAG (next), hybrid search, code graph, agent with tools, memory, evals and tracing, each matched to the course module that teaches it.")
+    svg(W, H, b, "capstone-roadmap", CAP, "Seven build phases for my_claude: index the code, ask with RAG and hybrid search (done), code graph (next), agent with tools, memory, evals and tracing, each matched to the course module that teaches it.")
 
 
 def capstone_ask_flow():
     W, H = 1100, 640
     b = title(W, "What happens when you type /ask", '/ask "What is the task limit for a free user?"')
     # lanes
-    lanes = [(40, PINK, "you"), (200, YELLOW, "main.py"), (380, GREEN, "agent/"), (620, BLUE, "LLM"), (820, PURPLE, "retrievers/ + ChromaDB")]
+    lanes = [(40, PINK, "you"), (200, YELLOW, "main.py"), (380, GREEN, "agent/"), (620, BLUE, "LLM"), (820, PURPLE, "retrievers/ + vector store")]
     widths = [140, 160, 220, 180, 240]
     for (x, col, name), w in zip(lanes, widths):
         b += f'<rect x="{x}" y="115" width="{w}" height="440" rx="12" fill="{col}" opacity="0.55"/>'
@@ -2066,13 +2066,13 @@ def capstone_ask_flow():
     for x1, x2, y, lbl in steps:
         b += arrow(x1, y, x2, y, width=2)
         b += t((x1 + x2) / 2, y - 7, lbl, size=12.5, weight=800, anchor="middle", color=ACCENT)
-    b += t(940, 320, ["embed question", "(same embedder)", "→ Chroma query", "top 5 nearest"], size=12, anchor="middle", color=SOFT)
+    b += t(940, 320, ["embed question", "(same embedder)", "→ Qdrant or Chroma", "top 5 (hybrid: RRF)"], size=12, anchor="middle", color=SOFT)
     b += t(500, 330, "build_agent():", size=12, anchor="middle", color=SOFT, font=MONO)
     b += t(500, 346, "create_agent(llm, [tool])", size=11.5, anchor="middle", color=SOFT, font=MONO)
     b += note(150, 570, 800, 52, "#FFFFFF", rot=-0.3, tape=False)
     b += t(550, 594, "Steps 3–7 can repeat: the LLM may search again with different words before answering.", size=14.5, weight=800, anchor="middle")
     b += t(550, 614, "This is agentic RAG: the LLM decides when and what to search.", size=12.5, anchor="middle", color=SOFT)
-    svg(W, H, b, "capstone-ask-flow", CAP, "The /ask flow: main.py calls handle_query, the agent sends the question and tools to the LLM, the LLM calls search_codebase, the retriever embeds the question and returns the top 5 chunks from ChromaDB, the LLM answers with file and line references, and main.py prints it as Markdown.")
+    svg(W, H, b, "capstone-ask-flow", CAP, "The /ask flow: main.py calls handle_query, the agent sends the question and tools to the LLM, the LLM calls search_codebase, the retriever embeds the question and returns the top 5 chunks from Qdrant or ChromaDB, the LLM answers with file and line references, and main.py prints it as Markdown.")
 
 
 def capstone_code_map():
@@ -2087,27 +2087,136 @@ def capstone_code_map():
     b += box(430, 115, 240, "main.py", "chat loop, run()", YELLOW)
     # left path: indexing
     b += t(200, 215, "WRITE path: build the index (start-up)", size=13.5, weight=800, anchor="middle", color=ACCENT)
-    b += box(80, 235, 240, "indexers/semantic_chroma.py", "index_codebase()", GREEN)
-    b += box(80, 335, 240, "indexers/code_parser.py", "get_source_files(), parse_file()", GREEN)
-    b += box(80, 435, 240, "ChromaDB  (.chromadb/)", "collection.upsert()", "#FFFFFF")
+    b += box(80, 235, 240, "indexers/factory.py", "get_indexer() → one of 3 files", GREEN)
+    b += box(80, 335, 240, "indexers/<store>.py", "code_parser → index_codebase()", GREEN)
+    b += box(80, 435, 240, "Qdrant  or  ChromaDB", "from_documents() / upsert()", "#FFFFFF")
     b += arrow(480, 175, 260, 196, bend=0.05) + arrow(200, 222, 200, 233, width=2) + arrow(200, 295, 200, 333) + arrow(200, 395, 200, 433)
     # right path: answering
     b += t(890, 215, "READ path: answer a question (/ask)", size=13.5, weight=800, anchor="middle", color=ACCENT)
     b += box(770, 235, 240, "agent/orchestrator.py", "handle_query()", BLUE)
     b += box(770, 320, 240, "agent/factory.py", "build_agent(): LLM + tools", BLUE)
     b += box(770, 405, 240, "agent/tools.py", "@tool search_codebase", BLUE)
-    b += box(770, 490, 240, "retrievers/semantic_chroma.py", "retrieve(query, k=5)", BLUE)
+    b += box(770, 490, 240, "retrievers/<store>.py", "via factory: retrieve(q, k=5)", BLUE)
     b += arrow(620, 175, 840, 196, bend=-0.05) + arrow(890, 222, 890, 233, width=2) + arrow(890, 295, 890, 318) + arrow(890, 380, 890, 403) + arrow(890, 465, 890, 488)
     b += arrow(768, 519, 325, 470, bend=0.06, dashed=True, color=SOFT)
-    b += t(560, 520, "reads the same ChromaDB", size=12, anchor="middle", color=SOFT, italic=True)
+    b += t(560, 520, "reads the same store", size=12, anchor="middle", color=SOFT, italic=True)
     # shared helpers
     b += box(430, 330, 240, "llm/factory.py", "get_llm(), get_embedder()", PURPLE)
     b += t(550, 410, ["used by both paths:", "the SAME embedder indexes and searches"], size=12, anchor="middle", color=SOFT)
-    b += t(550, 585, "Also everywhere: config.py (settings) and observability/logger.py (logs).", size=12.5, anchor="middle", color=SOFT)
-    svg(W, H, b, "capstone-code-map", CAP, "Code map of my_claude: main.py starts the write path (indexers semantic_chroma and code_parser into ChromaDB) and the read path (orchestrator, agent factory, search tool, retriever reading ChromaDB); llm/factory.py supplies the LLM and the same embedder to both.")
+    b += t(550, 585, "<store> = semantic_chroma, semantic_qdrant or hybrid_qdrant, picked from config.yaml. Also everywhere: config.py, logger.py.", size=12.5, anchor="middle", color=SOFT)
+    svg(W, H, b, "capstone-code-map", CAP, "Code map of my_claude: main.py starts the write path (indexer factory, the chosen indexer and code_parser into Qdrant or ChromaDB) and the read path (orchestrator, agent factory, search tool, retriever factory and the chosen retriever); llm/factory.py supplies the LLM and the same embedder to both.")
+
+
+def capstone_chroma_vs_qdrant():
+    W, H = 1100, 660
+    b = title(W, "ChromaDB vs Qdrant: two places to keep vectors", "Both store chunks + vectors and find the nearest ones. They differ in WHERE they run and WHAT searches they can do.")
+    # column headers
+    b += note(300, 118, 370, 70, GREEN, rot=-0.6) + i_db(335, 153, 0.75)
+    b += t(500, 150, "ChromaDB", size=20, weight=800, anchor="middle") + t(500, 174, "a library inside Python", size=13, anchor="middle", color=SOFT)
+    b += note(700, 118, 370, 70, BLUE, rot=0.6) + i_db(735, 153, 0.75)
+    b += t(900, 150, "Qdrant", size=20, weight=800, anchor="middle") + t(900, 174, "a database server", size=13, anchor="middle", color=SOFT)
+    rows = [
+        ("1  Where it runs", "inside my_claude's Python process", "Qdrant Cloud, or Docker on your laptop"),
+        ("2  Where data lives", ".chromadb/ folder in each project", "on the server: one server, many collections"),
+        ("3  Collection name", "codebase  (the folder already", "codebase_<folder>_<hash>_<mode>"),
+        ("", "keeps projects apart)", "(the name keeps projects apart)"),
+        ("4  Searches it can do", "dense only (meaning)", "dense, sparse (BM25), hybrid (RRF)"),
+        ("5  Setup", "nothing: uv sync and go", "QDRANT_URL + QDRANT_API_KEY in .env"),
+        ("6  Our files", "semantic_chroma.py", "semantic_qdrant.py, hybrid_qdrant.py"),
+        ("7  Pick it when", "learning, offline, one laptop", "you want hybrid search, or a shared index"),
+    ]
+    y = 225
+    for k, left, right in rows:
+        if k:
+            b += f'<line x1="40" y1="{y - 22}" x2="1060" y2="{y - 22}" stroke="#E7DFD0" stroke-width="1.5"/>'
+        b += t(50, y, k, size=14.5, weight=800)
+        mono_l = left.startswith(("codebase", ".chromadb", "semantic_"))
+        mono_r = right.startswith(("codebase", "semantic_", "QDRANT"))
+        b += t(315, y, left, size=13.5, font=MONO if mono_l else FONT)
+        b += t(715, y, right, size=13.5, font=MONO if mono_r else FONT, weight=700 if k.startswith("4") else 400)
+        y += 46 if rows[rows.index((k, left, right)) + 1 if (k, left, right) != rows[-1] else 0][0] else 26
+    b += note(40, 590, 1020, 50, "#FFFFFF", rot=0, tape=False)
+    b += t(550, 621, "Same chunks, same embedder, same agent: only config.yaml decides which store is used.", size=14.5, weight=800, anchor="middle")
+    svg(W, H, b, "capstone-chroma-vs-qdrant", CAP, "ChromaDB vs Qdrant: Chroma runs inside Python and saves to a .chromadb folder per project, dense search only, nothing to set up. Qdrant is a server (cloud or Docker), one server with a collection per project and mode, supports dense, sparse BM25 and hybrid RRF search, needs a URL and API key.")
+
+
+def capstone_semantic_vs_hybrid():
+    W, H = 1100, 700
+    b = title(W, "Qdrant: semantic vs. hybrid", "Same chunks. Hybrid stores one extra vector per chunk, and searches twice.")
+    # top: what is stored
+    b += t(40, 135, "A · WHAT IS STORED for each chunk (a Qdrant \"point\")", size=14.5, weight=800, color=ACCENT)
+    for i, (col, head, rows) in enumerate([
+        (GREEN, "semantic_qdrant.py", [("text + metadata", "class BillingService: …  · billing.py · lines 32–59"),
+                                       ("dense vector", "[0.012, -0.031, 0.044, …]   1,536 numbers: the MEANING")]),
+        (BLUE, "hybrid_qdrant.py", [("text + metadata", "class BillingService: …  · billing.py · lines 32–59"),
+                                    ("dense vector", "[0.012, -0.031, 0.044, …]   1,536 numbers: the MEANING"),
+                                    ("sparse vector", "{ billing: 4, plan: 3, limit: 2, … }   only the WORDS present")])]):
+        x = 40 + i * 525
+        b += note(x, 150, 505, 205, col, rot=(-0.4, 0.4)[i], tape=False)
+        b += t(x + 18, 180, head, size=15, weight=800, font=MONO)
+        for j, (k, v) in enumerate(rows):
+            yy = 218 + j * 46
+            b += f'<rect x="{x + 18}" y="{yy - 20}" width="469" height="38" rx="7" fill="#FFFFFF" stroke="#00000020"/>'
+            b += t(x + 30, yy - 2, k, size=12.5, weight=800)
+            b += t(x + 30, yy + 13, v, size=11, font=MONO, color=SOFT)
+    b += t(1030, 370, "sparse numbers are an illustration", size=11, anchor="end", color=SOFT, italic=True)
+    # bottom: how it searches
+    b += t(40, 405, "B · HOW A QUESTION IS SEARCHED   (k = 5)", size=14.5, weight=800, color=ACCENT)
+    # semantic row
+    b += pill(40, 430, "question", fill=PINK)[0]
+    b += arrow(140, 443, 195, 443) + _box(200, 425, 230, "embed (dense)", "same OpenAI embedder", GREEN)
+    b += arrow(432, 443, 487, 443) + _box(492, 425, 230, "nearest 5 by meaning", "cosine similarity", GREEN)
+    b += arrow(724, 443, 830, 443) + pill(835, 430, "top 5 chunks", fill="#FFFFFF")[0]
+    b += t(40, 485, "semantic", size=12, weight=800, color=SOFT, italic=True)
+    # hybrid row
+    by = 520
+    b += pill(40, by + 40, "question", fill=PINK)[0]
+    b += arrow(140, by + 50, 195, by + 15) + arrow(140, by + 58, 195, by + 95)
+    b += _box(200, by - 5, 230, "dense search: top 5", "by meaning", BLUE)
+    b += _box(200, by + 75, 230, "sparse search: top 5", "BM25: by exact words", BLUE)
+    b += arrow(432, by + 15, 487, by + 45) + arrow(432, by + 95, 487, by + 65)
+    b += _box(492, by + 32, 230, "RRF merge (in Qdrant)", "1 / (2 + rank), summed", YELLOW)
+    b += arrow(724, by + 52, 830, by + 52) + pill(835, by + 40, "top 5 chunks", fill="#FFFFFF")[0]
+    b += t(40, by + 140, "hybrid", size=12, weight=800, color=SOFT, italic=True)
+    b += t(960, by + 110, ["good at BOTH:", "\"how is billing checked?\"", "and \"AuthError\""], size=12, anchor="middle", color=SOFT)
+    svg(W, H, b, "capstone-semantic-vs-hybrid", CAP, "Qdrant semantic vs hybrid. Semantic stores text, metadata and a dense vector per chunk and finds the 5 nearest by meaning. Hybrid also stores a sparse BM25 vector, runs a dense search and a sparse search, merges them with RRF inside Qdrant and returns the top 5.")
+
+
+def _box(x, y, w, name, sub, col):
+    out = f'<rect x="{x}" y="{y}" width="{w}" height="40" rx="8" fill="{col}" stroke="{INK}" stroke-width="1.4"/>'
+    out += t(x + w / 2, y + 17, name, size=12.5, weight=800, anchor="middle")
+    out += t(x + w / 2, y + 33, sub, size=11, anchor="middle", color=SOFT)
+    return out
+
+
+def capstone_store_switch():
+    W, H = 1100, 520
+    b = title(W, "config.yaml picks the store: no code change", "indexers/factory.py and retrievers/factory.py read 2 settings and return the matching file.")
+    b += note(40, 125, 300, 250, YELLOW, rot=-0.8)
+    b += t(60, 160, "config.yaml", size=16, weight=800, font=MONO)
+    b += t(60, 195, ["vector_store:", "  provider: qdrant", "  retrieval_mode: hybrid", " ", "rag:", "  mode: hybrid"], size=13, font=MONO)
+    b += t(60, 355, "(these are the defaults now)", size=11.5, color=SOFT, italic=True)
+    b += _box(380, 230, 200, "factory.py", "get_indexer() / get_retriever()", PURPLE)
+    b += arrow(342, 250, 377, 250)
+    rows = [("provider: chroma", "semantic_chroma.py", "ChromaDB · dense", GREEN, 140),
+            ("provider: qdrant + mode: semantic", "semantic_qdrant.py", "Qdrant · dense", GREEN, 230),
+            ("provider: qdrant + mode: hybrid", "hybrid_qdrant.py", "Qdrant · dense + BM25 + RRF", BLUE, 320)]
+    for cond, f, sub, col, y in rows:
+        b += arrow(582, 250, 655, y + 20, bend=0.0, width=2)
+        b += t(660, y - 6, cond, size=12, weight=700, color=ACCENT, font=MONO)
+        b += _box(660, y, 260, f, sub, col)
+    b += check(950, 340, 0.6) + t(970, 345, "default", size=12.5, weight=800, color=GOOD)
+    b += note(40, 400, 1020, 100, "#FFFFFF", rot=0, tape=False)
+    b += t(60, 430, "Inside hybrid_qdrant.py, retrieval_mode picks the search (both vectors are always stored):", size=14, weight=800)
+    b += t(60, 460, "dense  = meaning only      sparse  = BM25 words only      hybrid  = both, merged with RRF", size=13.5, font=MONO)
+    b += t(60, 485, "mode: hybrid with provider: chroma falls back to semantic Chroma (Chroma has no BM25) and logs a warning.", size=12.5, color=SOFT)
+    svg(W, H, b, "capstone-store-switch", CAP, "config.yaml picks the vector store: provider chroma uses semantic_chroma.py, provider qdrant with mode semantic uses semantic_qdrant.py, provider qdrant with mode hybrid uses hybrid_qdrant.py, where retrieval_mode chooses dense, sparse or hybrid search.")
 
 
 if __name__ == "__main__":
+    capstone_chroma_vs_qdrant()
+    capstone_semantic_vs_hybrid()
+    capstone_store_switch()
     capstone_ask_flow()
     capstone_code_map()
     capstone_architecture()

@@ -20,6 +20,12 @@ def index_codebase(repo_path: str) -> chromadb.Collection:
  collection = chroma_client.get_or_create_collection(name=config["chromadb"]["collection_name"])
 
 
+ # Reuse the index if it already has data (each project has its own .chromadb/ folder)
+ if collection.count() > 0:
+     logger.info(f"Loaded existing index with {collection.count()} chunks")
+     return collection
+
+
  logger.info(f"Starting semantic indexing of {repo_path}")
 
 
@@ -63,3 +69,23 @@ def index_codebase(repo_path: str) -> chromadb.Collection:
  return collection
 
 
+
+def show_index(collection: chromadb.Collection) -> None:
+ """Display all documents stored in the ChromaDB collection."""
+ from rich.console import Console
+ console = Console()
+ results = collection.get(include=["documents", "metadatas", "embeddings"])
+ console.print(f"\n[bold]Semantic Index (Chroma) — {collection.count()} chunks[/bold]\n")
+
+
+ for i, (doc, meta, emb) in enumerate(zip(
+     results["documents"],
+     results["metadatas"],
+     results["embeddings"]
+ )):
+     console.print(f"[bold cyan]── Chunk {i+1} ──────────────────────────[/bold cyan]")
+     console.print(f"  File     : {meta['source']}")
+     console.print(f"  Name     : {meta['name']} ({meta['type']})")
+     console.print(f"  Lines    : {meta['start_line']} - {meta['end_line']}")
+     console.print(f"  Embedding: [{', '.join(f'{v:.4f}' for v in emb[:5])}...] ({len(emb)} dims)")
+     console.print(f"  Code     :\n[dim]{doc[:300]}[/dim]\n")
