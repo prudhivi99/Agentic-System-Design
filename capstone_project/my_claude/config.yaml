@@ -5,7 +5,7 @@ embeddings:
 
 chromadb:
   persist_dir: .chromadb/        # relative to the folder you run my_claude from
-  collection_name: codebase
+  collection_name: codebase   # prefix only: real name is codebase_<folder>_<hash>_<mode> (see context/qdrant_collection.py)
 
 elasticsearch:
   url: http://localhost:9200
@@ -15,3 +15,12 @@ llm:
  provider: openai        # openai | anthropic
  model: gpt-4o
 
+rag:
+  mode: hybrid            # semantic | hybrid
+
+vector_store:
+  provider: qdrant        # chroma | qdrant
+  retrieval_mode: hybrid  # dense | sparse | hybrid  (used by hybrid mode)
+
+qdrant:                   # URL and API key are secrets: QDRANT_URL / QDRANT_API_KEY in .env
+  collection_name: codebase   # prefix only: real name is codebase_<folder>_<hash>_<mode> (see context/qdrant_collection.py)
