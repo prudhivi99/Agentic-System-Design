@@ -10,6 +10,8 @@ from my_claude.config import config
 from my_claude.context.indexers.semantic_chroma import index_codebase
 from my_claude.llm.factory import get_llm, get_embedder
 from my_claude.observability.logger import get_logger
+from my_claude.agent.orchestrator import handle_query
+
 
 
 # Load .env before anything else
@@ -94,7 +96,8 @@ def run():
          question = user_input.removeprefix("/ask ").strip()
          logger.info(f"Ask command received: {question}")
          console.print(f"[dim]Searching for: {question}...[/dim]")
-         # TODO: call retriever + LLM
+         response = handle_query(question)
+         console.print(response)
      elif user_input == "/show_semantic_index":
          logger.info("Showing semantic index")
          show_semantic_index(collection)
