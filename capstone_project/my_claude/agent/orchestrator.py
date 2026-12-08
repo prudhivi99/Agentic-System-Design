@@ -11,4 +11,3 @@ def handle_query(question: str) -> str:
    agent = build_agent()
    response = agent.invoke({"messages": [{"role": "user", "content": question}]})
    return response["messages"][-1].content
-   return response["output"]

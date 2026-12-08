@@ -1952,8 +1952,8 @@ def capstone_architecture():
         (55, 400, "keyword index", "Elasticsearch BM25 (exact words)", False, "#FFFFFF"),
         (55, 460, "graph index", "Neo4j (calls, imports)", False, "#FFFFFF"),
         (435, 280, "llm/factory.py", "OpenAI or Anthropic, from config", True, "#FFFFFF"),
-        (435, 340, "retriever + RRF", "hybrid search → top k chunks", False, "#FFFFFF"),
-        (435, 400, "agent + tools", "read / grep / edit / run tests", False, "#FFFFFF"),
+        (435, 340, "agent/ + retrievers/", "agent + search_codebase → top 5 chunks", True, "#FFFFFF"),
+        (435, 400, "more tools + hybrid", "read / edit / run tests; BM25 + RRF", False, "#FFFFFF"),
         (435, 460, "memory", "chat history, summaries", False, "#FFFFFF"),
         (815, 280, "config.yaml + .env", "settings + secrets", True, "#FFFFFF"),
         (815, 340, "observability/logger", "our logs at DEBUG", True, "#FFFFFF"),
@@ -2022,8 +2022,8 @@ def capstone_roadmap():
     W, H = 1100, 560
     b = title(W, "Build plan: one course section at a time", "Each phase adds one capability, using what the matching module taught.")
     phases = [("1", "Index the code", "tree-sitter + ChromaDB", "modules 01–02", "done", GREEN),
-              ("2", "/ask with RAG", "search → top k → LLM", "module 01", "next", YELLOW),
-              ("3", "Hybrid search", "+ Elasticsearch BM25, RRF", "modules 03–04", "todo", "#FFFFFF"),
+              ("2", "/ask with RAG", "agent + search tool → LLM", "module 01", "done", GREEN),
+              ("3", "Hybrid search", "+ Elasticsearch BM25, RRF", "modules 03–04", "next", YELLOW),
               ("4", "Code graph", "+ Neo4j: calls, imports", "module 05", "todo", "#FFFFFF"),
               ("5", "Agent + tools", "read, grep, edit, run tests", "agentic AI pages", "todo", "#FFFFFF"),
               ("6", "Memory", "chat history, summaries", "context engineering", "todo", "#FFFFFF"),
@@ -2039,11 +2039,77 @@ def capstone_roadmap():
         b += t(x + 20, y + 100, "learned in: " + src, size=12, color=SOFT, italic=True)
         lbl = {"done": "✓ done", "next": "→ next", "todo": "to do"}[status]
         b += t(x + 218, y + 150, lbl, size=13, weight=800, anchor="end", color=GOOD if status == "done" else (ACCENT if status == "next" else SOFT))
-    b += t(W / 2, 540, "Phase 1 needs one fix to be fully done: re-index when the code changes.", size=14, weight=700, anchor="middle")
+    b += t(W / 2, 540, "Still open from phase 1: re-index when the code changes (see known issues).", size=14, weight=700, anchor="middle")
     svg(W, H, b, "capstone-roadmap", CAP, "Seven build phases for my_claude: index the code (done), ask with RAG (next), hybrid search, code graph, agent with tools, memory, evals and tracing, each matched to the course module that teaches it.")
 
 
+def capstone_ask_flow():
+    W, H = 1100, 640
+    b = title(W, "What happens when you type /ask", '/ask "What is the task limit for a free user?"')
+    # lanes
+    lanes = [(40, PINK, "you"), (200, YELLOW, "main.py"), (380, GREEN, "agent/"), (620, BLUE, "LLM"), (820, PURPLE, "retrievers/ + ChromaDB")]
+    widths = [140, 160, 220, 180, 240]
+    for (x, col, name), w in zip(lanes, widths):
+        b += f'<rect x="{x}" y="115" width="{w}" height="440" rx="12" fill="{col}" opacity="0.55"/>'
+        b += t(x + w / 2, 140, name, size=15, weight=800, anchor="middle", font=MONO if "/" in name or "." in name else FONT)
+    steps = [
+        (110, 285, 175, "1 /ask …"),
+        (290, 470, 205, "2 handle_query()"),
+        (500, 690, 235, "3 question + tool list"),
+        (690, 500, 265, "4 call search_codebase(q)"),
+        (500, 930, 295, "5 retrieve(q, k=5)"),
+        (930, 500, 410, "6 5 chunks: file, lines, code"),
+        (500, 690, 440, "7 chunks → LLM"),
+        (690, 290, 480, "8 answer with file:line"),
+        (290, 110, 520, "9 printed as Markdown"),
+    ]
+    for x1, x2, y, lbl in steps:
+        b += arrow(x1, y, x2, y, width=2)
+        b += t((x1 + x2) / 2, y - 7, lbl, size=12.5, weight=800, anchor="middle", color=ACCENT)
+    b += t(940, 320, ["embed question", "(same embedder)", "→ Chroma query", "top 5 nearest"], size=12, anchor="middle", color=SOFT)
+    b += t(500, 330, "build_agent():", size=12, anchor="middle", color=SOFT, font=MONO)
+    b += t(500, 346, "create_agent(llm, [tool])", size=11.5, anchor="middle", color=SOFT, font=MONO)
+    b += note(150, 570, 800, 52, "#FFFFFF", rot=-0.3, tape=False)
+    b += t(550, 594, "Steps 3–7 can repeat: the LLM may search again with different words before answering.", size=14.5, weight=800, anchor="middle")
+    b += t(550, 614, "This is agentic RAG: the LLM decides when and what to search.", size=12.5, anchor="middle", color=SOFT)
+    svg(W, H, b, "capstone-ask-flow", CAP, "The /ask flow: main.py calls handle_query, the agent sends the question and tools to the LLM, the LLM calls search_codebase, the retriever embeds the question and returns the top 5 chunks from ChromaDB, the LLM answers with file and line references, and main.py prints it as Markdown.")
+
+
+def capstone_code_map():
+    W, H = 1100, 600
+    b = title(W, "Code map: which file calls which", "Two paths through the code: building the index (once) and answering (every /ask).")
+
+    def box(x, y, w, name, sub, col):
+        out = f'<rect x="{x}" y="{y}" width="{w}" height="58" rx="9" fill="{col}" stroke="{INK}" stroke-width="1.5"/>'
+        out += t(x + w / 2, y + 25, name, size=13, weight=800, anchor="middle", font=MONO)
+        out += t(x + w / 2, y + 45, sub, size=11.5, anchor="middle", color=SOFT)
+        return out
+    b += box(430, 115, 240, "main.py", "chat loop, run()", YELLOW)
+    # left path: indexing
+    b += t(200, 215, "WRITE path: build the index (start-up)", size=13.5, weight=800, anchor="middle", color=ACCENT)
+    b += box(80, 235, 240, "indexers/semantic_chroma.py", "index_codebase()", GREEN)
+    b += box(80, 335, 240, "indexers/code_parser.py", "get_source_files(), parse_file()", GREEN)
+    b += box(80, 435, 240, "ChromaDB  (.chromadb/)", "collection.upsert()", "#FFFFFF")
+    b += arrow(480, 175, 260, 196, bend=0.05) + arrow(200, 222, 200, 233, width=2) + arrow(200, 295, 200, 333) + arrow(200, 395, 200, 433)
+    # right path: answering
+    b += t(890, 215, "READ path: answer a question (/ask)", size=13.5, weight=800, anchor="middle", color=ACCENT)
+    b += box(770, 235, 240, "agent/orchestrator.py", "handle_query()", BLUE)
+    b += box(770, 320, 240, "agent/factory.py", "build_agent(): LLM + tools", BLUE)
+    b += box(770, 405, 240, "agent/tools.py", "@tool search_codebase", BLUE)
+    b += box(770, 490, 240, "retrievers/semantic_chroma.py", "retrieve(query, k=5)", BLUE)
+    b += arrow(620, 175, 840, 196, bend=-0.05) + arrow(890, 222, 890, 233, width=2) + arrow(890, 295, 890, 318) + arrow(890, 380, 890, 403) + arrow(890, 465, 890, 488)
+    b += arrow(768, 519, 325, 470, bend=0.06, dashed=True, color=SOFT)
+    b += t(560, 520, "reads the same ChromaDB", size=12, anchor="middle", color=SOFT, italic=True)
+    # shared helpers
+    b += box(430, 330, 240, "llm/factory.py", "get_llm(), get_embedder()", PURPLE)
+    b += t(550, 410, ["used by both paths:", "the SAME embedder indexes and searches"], size=12, anchor="middle", color=SOFT)
+    b += t(550, 585, "Also everywhere: config.py (settings) and observability/logger.py (logs).", size=12.5, anchor="middle", color=SOFT)
+    svg(W, H, b, "capstone-code-map", CAP, "Code map of my_claude: main.py starts the write path (indexers semantic_chroma and code_parser into ChromaDB) and the read path (orchestrator, agent factory, search tool, retriever reading ChromaDB); llm/factory.py supplies the LLM and the same embedder to both.")
+
+
 if __name__ == "__main__":
+    capstone_ask_flow()
+    capstone_code_map()
     capstone_architecture()
     capstone_indexing()
     capstone_run_modes()

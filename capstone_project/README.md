@@ -7,7 +7,7 @@
 
 | | |
 |---|---|
-| 📍 **Status** | Phase 1 (indexing) works · Phase 2 (`/ask`) is next · [full roadmap](docs/roadmap.md) |
+| 📍 **Status** | Phases 1–2 work: indexing + `/ask` (an agent with a search tool) · Phase 3 (hybrid search) is next · [full roadmap](docs/roadmap.md) |
 | 🧭 **New here?** | Read this page, then [Architecture](docs/architecture.md). Words you don't know → [glossary](../docs/glossary.md) |
 | 🛠️ **Run it** | [Setup and running](docs/setup.md) |
 
@@ -24,8 +24,10 @@
 
 ![my_claude architecture: chat loop on top of context, LLM and support components; built parts solid, planned parts dashed](../docs/assets/images/capstone/capstone-architecture.svg)
 
-Solid boxes are built; dashed boxes are planned. How each part works:
-[Architecture](docs/architecture.md).
+Solid boxes are built; dashed boxes are planned. How each part works, the code map and the
+`/ask` flow step by step: [Architecture](docs/architecture.md).
+
+![The /ask flow in 9 steps across you, main.py, agent, LLM and the retriever with ChromaDB](../docs/assets/images/capstone/capstone-ask-flow.svg)
 
 ## Quick start
 
@@ -45,7 +47,7 @@ uv sync
 uv run my_claude
 ```
 
-Then type `/show_semantic_index` to see the indexed chunks, or `/exit` to quit. Running it from
+Then try `/ask What does this project do?`, `/show_semantic_index` to see the indexed chunks, or `/exit` to quit. Running it from
 other projects, Docker, Neo4j Aura and more: [Setup and running](docs/setup.md).
 
 ## Folder map
@@ -65,11 +67,18 @@ capstone_project/
     ├── main.py             ← the chat loop: `my_claude`
     ├── config.yaml         ← settings that are safe to commit (models, index names)
     ├── config.py           ← loads config.yaml:  from my_claude.config import config
+    ├── agent/
+    │   ├── orchestrator.py ← handle_query(): the entry point for /ask
+    │   ├── factory.py      ← build_agent(): LLM + tools + system prompt
+    │   └── tools.py        ← @tool search_codebase
     ├── llm/
     │   └── factory.py      ← get_llm(), get_embedder(): OpenAI or Anthropic
-    ├── context/indexers/
-    │   ├── code_parser.py      ← tree-sitter: files → function / class chunks
-    │   └── semantic_chroma.py  ← chunks → embeddings → ChromaDB
+    ├── context/
+    │   ├── indexers/       ← WRITE path: build the index
+    │   │   ├── code_parser.py      ← tree-sitter: files → function / class chunks
+    │   │   └── semantic_chroma.py  ← chunks → embeddings → ChromaDB
+    │   └── retrievers/     ← READ path: find chunks for a question
+    │       └── semantic_chroma.py  ← retrieve(query, k=5)
     └── observability/
         └── logger.py       ← get_logger(): our logs at DEBUG, library logs quiet
 ```
@@ -78,11 +87,11 @@ capstone_project/
 
 | Course module | What it adds to my_claude | Phase | Status |
 |---|---|---|---|
-| 01 – RAG | Semantic search over the codebase | 1–2 | ✅ index · 🟡 `/ask` |
+| 01 – RAG | Semantic search over the codebase | 1–2 | ✅ index · ✅ `/ask` |
 | 02 – AST chunking | Chunks = whole functions / classes (tree-sitter, many languages) | 1 | ✅ |
 | 03 / 04 – Lexical, hybrid | Elasticsearch BM25 + RRF merge | 3 | ⚪ |
 | 05 – Graph RAG | Neo4j code graph: calls, imports | 4 | ⚪ |
-| Agentic AI | Tools: read, grep, edit, run tests; pick a search per question | 5 | ⚪ |
+| Agentic AI | `/ask` is an agent with a search tool ✅; more tools (read, grep, edit, run tests) to come | 2, 5 | 🟡 |
 | Context engineering | Chat memory, summaries | 6 | ⚪ |
 | RAG evals, LLMOps | Golden dataset, metrics, tracing | 7 | ⚪ |
 

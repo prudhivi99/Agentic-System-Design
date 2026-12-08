@@ -3,6 +3,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from rich.console import Console
 from rich.prompt import Prompt
+from rich.markdown import Markdown
 import chromadb
 
 
@@ -97,7 +98,9 @@ def run():
          logger.info(f"Ask command received: {question}")
          console.print(f"[dim]Searching for: {question}...[/dim]")
          response = handle_query(question)
-         console.print(response)
+         # Markdown(): render the LLM's markdown (code blocks, bold, lists). Printing the raw string
+         # would treat "[word]" in code as rich markup tags: code vanishes or a MarkupError crashes.
+         console.print(Markdown(response))
      elif user_input == "/show_semantic_index":
          logger.info("Showing semantic index")
          show_semantic_index(collection)

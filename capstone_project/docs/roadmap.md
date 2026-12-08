@@ -19,15 +19,18 @@ you go.
 
 📚 Learned in: [modules 01–02](../../modules/README.md), [chunking](../../docs/concepts/01-rag/02-chunking.md), [AST chunking](../../docs/concepts/01-rag/07-chunking-code-with-ast.md)
 
-### Phase 2 · `/ask` with RAG ← next
+### Phase 2 · `/ask` with RAG ✅
 
-- [ ] Embed the question, query ChromaDB (top k), build the prompt, call `get_llm()`
-- [ ] Answer with `file:line` citations (each chunk already has `source` and `start_line`)
-- [ ] Say "not found" instead of guessing
+- [x] Embed the question, query ChromaDB (top 5): `retrievers/semantic_chroma.py`
+- [x] Give it to an agent as a tool: `agent/tools.py`, `agent/factory.py`, `agent/orchestrator.py`
+- [x] Answer with file, function and line references (system prompt + chunk metadata)
+- [x] Say "not found" instead of guessing (system prompt)
+- [x] Print answers as Markdown
+- [ ] Check it on real questions (try T1–T10 against `sample_project`)
 
 📚 Learned in: [module 01](../../modules/01-rag/README.md), [the RAG pipeline](../../docs/concepts/01-rag/README.md#the-whole-idea-on-one-page-the-rag-pipeline)
 
-### Phase 3 · Hybrid search
+### Phase 3 · Hybrid search ← next
 
 - [ ] Index the same chunks in Elasticsearch (BM25)
 - [ ] Search both, merge with RRF
@@ -73,7 +76,11 @@ you go.
 | 4 | Top-level constants and decorators aren't in any chunk (e.g. `TASK_LIMITS`, `@dataclass`) | Questions about them can't be answered (like test T1) | A "rest of the file" chunk; start chunks at the first decorator |
 | 5 | `.env.example` has `LANGSMITH_TRACING=true` with an empty key | Failed tracing calls | Default to `false` until the key is set |
 | 6 | `tree-sitter-languages` is no longer maintained (needs Python 3.12 and `tree-sitter<0.22`, shows a `FutureWarning`) | Upgrades will get harder | Later: switch to `tree-sitter-language-pack` |
-| 7 | Small clean-ups: unused imports (`Language`, `Parser`, `get_language`), `get_embedder()` built twice, mixed 1/2/4-space indentation | Readability | Tidy when touching those files |
+| 7 | Small clean-ups: unused imports (`Language`, `Parser`, `get_language` in `code_parser.py`; `ChatPromptTemplate`, `MessagesPlaceholder` in `agent/factory.py`), `get_embedder()` built twice, mixed 1/2/3/4-space indentation | Readability | Tidy when touching those files |
+| 8 | **No memory between questions**: each `/ask` starts a new message list | Follow-ups ("and the other one?") don't work | Phase 6: a checkpointer with a `thread_id` ([short-term memory](../../docs/concepts/04-context-engineering/02-short-term-memory.md)) |
+| 9 | A new agent, LLM client, ChromaDB client and embedder are built on **every** question | A little slower per question | Build once in `initialize()` and reuse |
+| 10 | No limits on the agent loop | It could keep searching on a hard question | Add `ModelCallLimitMiddleware` / `ToolCallLimitMiddleware`, as in [module 04](../../modules/04-hybridrag/README.md) |
+| 11 | Each search returns 5 **whole** chunks; big classes make it large (~8,700 characters in our test, more with several searches) | Tokens and cost per question | Smaller chunks (issue 3), or trim long chunks in the tool |
 
 **Already fixed:**
 
@@ -81,3 +88,5 @@ you go.
 |---|---|
 | Chunk names and text were shifted when a file had non-ASCII characters (`'skService:\n'` instead of `TaskService`) | Slice tree-sitter's **byte** offsets on the bytes, then decode ([details](architecture.md#flow-1--start-up-indexing-the-codebase)) |
 | The "unknown command" help listed `ask <question>` and `show_semantic_index` without the `/` | Help text now matches: `/ask`, `/show_semantic_index`, `/exit` |
+| Answers printed with `console.print(text)`: Rich read `[word]` as markup, so code vanished (`[c for c in items]`) or crashed (`[/ask]` → `MarkupError`) | Print with `Markdown(text)` |
+| Unreachable `return response["output"]` in `orchestrator.py` | Removed |
