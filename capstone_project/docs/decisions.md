@@ -18,6 +18,10 @@ change your mind, add a new row instead of deleting the old one; the history is 
 | 9 | Where the index lives | One global index, one per project | **`.chromadb/` in the folder you run from** | Each project gets its own index automatically |
 | 10 | Logging | `print`, `logging` | **`logging` via `get_logger()`** | Our logs at DEBUG, library noise hidden; ready for tracing later |
 | 11 | Python version | 3.13, 3.12 | **3.12** | `tree-sitter-languages` has no wheels for newer versions |
+| 12 | How `/ask` uses retrieval | Fixed chain (always search once), agent with a search tool | **Agent + `search_codebase` tool** | The LLM writes its own search words and can search again; easy to add more tools later (phase 5) |
+| 13 | Folder layout | One `rag.py`, split by job | **`indexers/` (write) vs. `retrievers/` (read) vs. `agent/`** | Each part can change on its own: e.g. add an Elasticsearch indexer + retriever without touching the agent |
+| 14 | Chunks per search | 3, 5, 10 | **k = 5** | Same default as module 01; whole classes are big, so more would cost a lot of tokens |
+| 15 | How answers are shown | Plain `print`, Rich markup, Rich Markdown | **`rich.markdown.Markdown`** | LLM answers are Markdown; markup mode broke on `[…]` in code |
 
 ✍️ TODO: add your own rows as you build phases 2–7 (for example: top k, how to merge results,
 which tools the agent gets, how memory is stored).

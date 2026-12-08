@@ -71,7 +71,7 @@ my_claude
 
 | Command | What it does | Status |
 |---|---|---|
-| `/ask <question>` | Ask about the codebase | 🟡 prints "Searching…", answering is phase 2 |
+| `/ask <question>` | Ask about the codebase: the agent searches and answers with file and line references | ✅ |
 | `/show_semantic_index` | Show every chunk: file, name, lines, first 5 embedding numbers | ✅ |
 | `/exit` or `/quit` | Quit | ✅ |
 

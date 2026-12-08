@@ -66,7 +66,7 @@ Learning path: [context engineering](concepts/04-context-engineering/README.md) 
 | Topic | Status | Where |
 |---|---|---|
 | Design an AI coding agent | 🟡 | [my_claude](../capstone_project/README.md): [architecture](../capstone_project/docs/architecture.md), [design decisions](../capstone_project/docs/decisions.md) |
-| Implement an AI coding agent | 🟡 | Phase 1 (indexing) done; [build roadmap](../capstone_project/docs/roadmap.md) |
+| Implement an AI coding agent | 🟡 | Phases 1–2 done (indexing, `/ask` agent); [build roadmap](../capstone_project/docs/roadmap.md) |
 | Production architecture discussions across real-world AI applications | ⚪ | |
 
 > 💡 Modules 01 and 02 already do RAG over a codebase (`sample_project`). That's the

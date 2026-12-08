@@ -24,17 +24,36 @@ course:
 
 | File | What it does | Status |
 |---|---|---|
-| `my_claude/main.py` | The chat loop: reads commands (`/ask`, `/show_semantic_index`, `/exit`), builds the index on start | ✅ (`/ask` is a TODO) |
+| `my_claude/main.py` | The chat loop: reads commands (`/ask`, `/show_semantic_index`, `/exit`), builds the index on start, prints answers as Markdown | ✅ |
 | `my_claude/context/indexers/code_parser.py` | Cuts files into chunks: code with **tree-sitter** (whole functions / classes), text files with a 50-line sliding window (10 lines overlap) | ✅ |
 | `my_claude/context/indexers/semantic_chroma.py` | Embeds each chunk with OpenAI and saves it in **ChromaDB** with its file, name, type and lines | ✅ |
 | `my_claude/llm/factory.py` | `get_llm()` / `get_embedder()`: builds the model named in `config.yaml` (OpenAI or Anthropic; OpenAI or HuggingFace embeddings) | ✅ |
 | `my_claude/config.py` + `config.yaml` | Loads non-secret settings: `from my_claude.config import config` | ✅ |
 | `my_claude/observability/logger.py` | `get_logger(__name__)`: our logs at DEBUG, noisy library logs hidden | ✅ |
+| `my_claude/context/retrievers/semantic_chroma.py` | `retrieve(query, k=5)`: embeds the question with the **same** embedder and asks ChromaDB for the 5 nearest chunks (with file, name, lines, distance) | ✅ |
+| `my_claude/agent/tools.py` | `@tool search_codebase(query)`: calls `retrieve()` and formats the chunks as `File: … (lines …)`, `Type: … — name`, `Code: …` for the LLM | ✅ |
+| `my_claude/agent/factory.py` | `build_agent()`: `create_agent(llm, tools=[search_codebase], system_prompt=…)`. The prompt says: always search first, cite files, functions and lines, say so if not found | ✅ |
+| `my_claude/agent/orchestrator.py` | `handle_query(question)`: builds the agent, runs it, returns the final message's text | ✅ |
 | keyword index (Elasticsearch) | BM25 search for exact names and error messages | phase 3 |
 | graph index (Neo4j) | Calls and imports between functions | phase 4 |
-| retriever + RRF | Merges semantic + keyword (+ graph) results | phase 3 |
-| agent + tools | Read files, grep, edit, run tests | phase 5 |
+| hybrid retriever + RRF | Merges semantic + keyword (+ graph) results | phase 3 |
+| more tools | Read a file, grep, edit, run tests | phase 5 |
 | memory | Chat history and summaries | phase 6 |
+
+## Code map: which file calls which
+
+New to the code? Start here. There are **two paths**: the *write* path builds the index once at
+start-up, and the *read* path answers every `/ask`. Both use the **same embedder** from
+`llm/factory.py`, which is why a question and a chunk can be compared at all.
+
+![Code map: main.py starts the write path (indexers into ChromaDB) and the read path (orchestrator, agent factory, search tool, retriever)](../../docs/assets/images/capstone/capstone-code-map.svg)
+
+| Folder | Path | Job |
+|---|---|---|
+| `context/indexers/` | write | Turn files into chunks and store them |
+| `context/retrievers/` | read | Find the chunks that match a question |
+| `agent/` | read | The LLM + its tools, and the entry point `handle_query()` |
+| `llm/` | both | Build the LLM and the embedder from `config.yaml` |
 
 ## Flow 1 · Start-up: indexing the codebase
 
@@ -74,26 +93,43 @@ languages, so one parser handles `.py`, `.js`, `.ts`, `.go`, `.java`, `.rs`… (
 `EXTENSION_TO_LANGUAGE` in `code_parser.py`). A coding agent has to work on any project.
 Same idea as [Chunking code with AST](../../docs/concepts/01-rag/07-chunking-code-with-ast.md).
 
-## Flow 2 · `/ask` (phase 2, to build next)
+## Flow 2 · `/ask`: answering a question
 
-```mermaid
-flowchart LR
-    Q["/ask question"] --> E["embed the question<br/>(same OpenAI model)"]
-    E --> S["ChromaDB: nearest<br/>chunks, top k"]
-    S --> P["prompt =<br/>question + chunks<br/>+ file and lines"]
-    P --> L["LLM (get_llm)"]
-    L --> A["answer with<br/>file:line citations"]
-```
+![The /ask flow in 9 steps across you, main.py, agent, LLM and the retriever with ChromaDB](../../docs/assets/images/capstone/capstone-ask-flow.svg)
 
-This is the [RAG pipeline](../../docs/concepts/01-rag/README.md#the-whole-idea-on-one-page-the-rag-pipeline),
-steps 5–9. Because each chunk stores `source` and `start_line`, the answer can cite exact
-locations, like Claude Code does.
+1. You type `/ask What is the task limit for a free user?`
+2. `main.py` calls `handle_query(question)` (`agent/orchestrator.py`).
+3. The agent sends the question **plus the tool list** (just `search_codebase` for now) to the LLM.
+4. The LLM replies: *"call `search_codebase` with these words"*. It chooses the search words itself.
+5. The tool calls `retrieve(query, k=5)`: embed the words with the same embedder, ask ChromaDB
+   for the 5 nearest chunks.
+6. The tool returns those 5 chunks as text, each with **file, line range, type and name**.
+7. The agent passes them back to the LLM.
+8. The LLM writes the answer, citing files, functions and lines (the system prompt asks for this).
+9. `main.py` prints it as **Markdown**: code blocks, bold and lists render properly.
 
-> ⚠️ We pass our **own** vectors (OpenAI) when indexing, but the collection is created without
-> an embedding function, so ChromaDB falls back to its **default** model for anything it embeds
-> itself. If you query with `query_texts=`, the question gets embedded with that *other* model and
-> won't match (the vector sizes even differ). Instead, embed the question with the same embedder
-> (`embedder.embed_query(question)`) and call `collection.query(query_embeddings=[…], n_results=k)`.
+Steps 3–7 can **repeat**: if the first results aren't enough, the LLM searches again with
+different words. That's [agentic RAG](../../docs/concepts/02-agentic-ai/03-agentic-rag.md): the
+LLM decides *when* and *what* to search. The whole flow is the
+[RAG pipeline](../../docs/concepts/01-rag/README.md#the-whole-idea-on-one-page-the-rag-pipeline),
+steps 5–9, run by an agent.
+
+> ✅ **Same embedder for indexing and searching.** We pass our **own** vectors (OpenAI) when
+> indexing, and the collection has no embedding function, so ChromaDB would use its *default*
+> model for anything it embeds itself. `retrieve()` correctly embeds the question with our
+> embedder and queries with `query_embeddings=[…]`, not `query_texts=`.
+
+> 🔧 **Fixed in this version:** `main.py` printed the answer with `console.print(answer)`. Rich
+> treats `[word]` as a formatting tag, so code in answers silently lost parts
+> (`[c for c in items]` disappeared) and text like `[/ask]` crashed with a `MarkupError`. Answers
+> are now printed with `Markdown(answer)`.
+
+### Tested without an API key
+
+Using the real indexer, retriever and tool, with a fake word-hashing embedder in place of OpenAI:
+`sample_project` indexed into **28 chunks**; `search_codebase("check_task_limit billing plan limit")`
+returned **5 chunks** (first: `billing.py`, lines 32–59, `BillingService`), about **8,700 characters**
+handed to the LLM. `build_agent()` builds the usual `model ⇄ tools` loop.
 
 ## Where things are stored
 
