@@ -32,7 +32,9 @@ ENV/
 env/
 
 # IDE
-.vscode/
+.vscode/*
+# keep the shared debug settings (see capstone_project/docs/code-walkthrough.md)
+!.vscode/launch.json
 .idea/
 *.swp
 *.swo

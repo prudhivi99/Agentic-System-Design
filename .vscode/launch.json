@@ -1,0 +1,29 @@
+{
+  // Debug my_claude with breakpoints in VS Code (Run and Debug panel, or F5).
+  // Needs the "Python Debugger" extension and `uv sync` once inside capstone_project/.
+  // Where to put breakpoints: capstone_project/docs/code-walkthrough.md#debug-it-step-through-with-breakpoints
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "my_claude: debug on sample_project",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "my_claude.main",
+      "python": "${workspaceFolder}/capstone_project/.venv/bin/python",
+      // my_claude indexes the folder it runs from, so this is the code it will answer about
+      "cwd": "${workspaceFolder}/sample_data/sample_project",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "my_claude: debug on capstone_project itself",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "my_claude.main",
+      "python": "${workspaceFolder}/capstone_project/.venv/bin/python",
+      "cwd": "${workspaceFolder}/capstone_project",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    }
+  ]
+}
