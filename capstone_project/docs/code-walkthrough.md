@@ -1,6 +1,6 @@
 # Code walkthrough: how my_claude runs, file by file
 
-> 8 min read · Prerequisites: [the RAG pipeline](../../docs/concepts/01-rag/README.md#the-whole-idea-on-one-page-the-rag-pipeline) · [← Capstone home](../README.md) · [Architecture →](architecture.md)
+> 10 min read · Prerequisites: [the RAG pipeline](../../docs/concepts/01-rag/README.md#the-whole-idea-on-one-page-the-rag-pipeline) · [← Capstone home](../README.md) · [Architecture →](architecture.md)
 
 ## In one sentence
 
@@ -27,6 +27,41 @@ my_claude/
 ## The two stages on one page
 
 ![How my_claude runs: the my_claude command calls main.py run(); stage 1 chunks, embeds and stores once; stage 2 searches and answers for every /ask; both share the vector DB](../../docs/assets/images/capstone/capstone-two-stages.svg)
+
+## Watch it: why we index, and why the question is embedded too
+
+![Animation: stage 1 cuts sample_project into chunks, embeds each one into 1,536 numbers that place it on a map of meaning, and stores them; stage 2 embeds the question with the same model, places it on the same map, takes the 5 nearest chunks and gives them to the LLM; a last frame shows that a different model would place the question in the wrong spot](../../docs/assets/images/capstone/capstone-two-stages-animated.gif)
+
+*About 60 seconds, loops. The map is a 2D picture of 1,536 numbers, so the positions are
+illustrative. To change it: `docs/assets/images/_src/make_animations.py`.*
+
+### The idea in plain words: a map
+
+The example question is *"How does the app stop a user from creating too many tasks?"* The
+answer is in `BillingService.check_task_limit()` (`billing.py`), but the question and the code
+share almost no words: "too many" vs. `check_task_limit`, "stop" vs. `raise BillingError`.
+A word search wouldn't find it. We need to compare **meanings**, and a computer can't do that
+directly. It can only measure **distances between numbers**.
+
+So we turn meaning into numbers. That's what the **embedding model** does: it reads a text and
+writes 1,536 numbers. Think of them as **coordinates on a map of meaning**. Texts that mean
+similar things get nearby coordinates.
+
+| Question | Answer |
+|---|---|
+| **Why embed the chunks?** | To put every chunk on the map. Then "find similar code" becomes "find nearby points", which a computer is fast at. |
+| **Why an indexer (stage 1)?** | Embedding costs time and money (an API call). The code doesn't change between questions, so we embed it **once**, store the points, and reuse them for every question. |
+| **Why embed the question too (stage 2)?** | The map only has points. A sentence isn't a point, so the vector DB can't measure its distance to anything. Embedding the question gives it coordinates on the map. |
+| **Why the SAME model?** | Each model draws its **own** map. Coordinates from model B mean nothing on model A's map, like GPS coordinates read on the wrong map. So both stages use the one `get_embedder()` from `llm/factory.py`. |
+| **What does "nearest 5" give us?** | The 5 chunks whose meaning is closest to the question (k = 5). Only those 5 go to the LLM, not the whole codebase. |
+
+**With vs. without each step:**
+
+| | Without it | With it |
+|---|---|---|
+| Embedding | Only exact-word matches: "too many tasks" misses `check_task_limit` | Matches by meaning, even with different words |
+| Indexing once (stage 1) | All 28 chunks re-embedded on **every** question: 28 embeddings per question | 28 embeddings **once**, then 1 per search (the search words) |
+| Same model for the question | Question lands in a random spot → wrong chunks → wrong answer | Question lands near the code that answers it |
 
 ## Where does it start?
 
