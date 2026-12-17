@@ -58,7 +58,7 @@ uv run my_claude
 ```
 
 No Qdrant yet? Set `vector_store.provider: chroma` in `my_claude/config.yaml`.
-Then try `/ask What does this project do?`, `/show_semantic_index` to see the indexed chunks, or `/exit` to quit. Running it from
+Then try `/ask What does this project do?`, `/show_semantic_index` to see the indexed chunks, or `/exit` to quit. Want to watch it run line by line? [Debug it with breakpoints](docs/code-walkthrough.md#debug-it-step-through-with-breakpoints). Running it from
 other projects, Docker, Neo4j Aura and more: [Setup and running](docs/setup.md).
 
 ## Folder map

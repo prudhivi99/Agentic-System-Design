@@ -1,6 +1,6 @@
 # Code walkthrough: how my_claude runs, file by file
 
-> 10 min read · Prerequisites: [the RAG pipeline](../../docs/concepts/01-rag/README.md#the-whole-idea-on-one-page-the-rag-pipeline) · [← Capstone home](../README.md) · [Architecture →](architecture.md)
+> 15 min read · Prerequisites: [the RAG pipeline](../../docs/concepts/01-rag/README.md#the-whole-idea-on-one-page-the-rag-pipeline) · [← Capstone home](../README.md) · [Architecture →](architecture.md)
 
 ## In one sentence
 
@@ -172,6 +172,98 @@ right. my_claude adds two details:
 `agent/orchestrator.py` → `agent/factory.py` → `agent/tools.py` →
 `context/retrievers/factory.py` → `context/retrievers/hybrid_qdrant.py`.
 
+## Debug it: step through with breakpoints
+
+Reading about the flow is good; **watching it run** is better. A breakpoint pauses the program on
+a line, so you can look at every variable at that moment, then go on one line at a time.
+
+![Where to put breakpoints: 5 red dots in stage 1 (main.py, the hybrid Qdrant indexer) and 5 in stage 2 (main.py, orchestrator, tools, retriever), with what to look at in each](../../docs/assets/images/capstone/capstone-breakpoints.svg)
+
+### Option A · VS Code (recommended)
+
+The repo has a ready-made debug setup in `.vscode/launch.json`.
+
+1. Open the **repo root** (`Agentic-System-Design/`) in VS Code, and install the **Python
+   Debugger** extension if VS Code asks.
+2. Run `uv sync` once inside `capstone_project/`, so `capstone_project/.venv` exists.
+3. Click left of a line number to add a **red dot**. Add the 10 from the picture.
+4. Open **Run and Debug** (the play icon with a bug), pick **"my_claude: debug on
+   sample_project"**, press **F5**.
+5. It stops at dot 1. Look at the **Variables** panel (left) and the **Call Stack** panel (who
+   called this function). Press **F5** to jump to the next dot.
+6. Once it says `Ready`, type `/ask How does the app stop a user from creating too many tasks?`
+   in the **terminal** at the bottom, and it stops at dot 6.
+
+| Key | What it does | Use it when |
+|---|---|---|
+| **F5** | Continue to the next red dot | You've seen enough here |
+| **F10** | Step **over**: run this line, stop at the next one | You don't care what's inside the call |
+| **F11** | Step **into** the function on this line | You want to follow the call (e.g. into `initialize()`) |
+| **Shift+F11** | Step **out**: finish this function, stop in the caller | You went too deep |
+
+The configuration runs my_claude **from `sample_data/sample_project`**, so that's the code it
+indexes and answers about (`justMyCode` keeps the debugger out of library code). The second
+configuration, "debug on capstone_project itself", indexes my_claude's own code instead.
+
+### Option B · the terminal, with `pdb`
+
+No VS Code? Python has a built-in debugger. From `sample_data/sample_project`:
+
+```bash
+../../capstone_project/.venv/bin/python -m pdb -m my_claude.main
+```
+
+At the `(Pdb)` prompt, set breakpoints, then continue:
+
+```
+(Pdb) b my_claude/main.py:33
+(Pdb) b my_claude/agent/tools.py:19
+(Pdb) c
+```
+
+| Command | Meaning |
+|---|---|
+| `c` | continue to the next breakpoint (like F5) |
+| `n` | next line (like F10) |
+| `s` | step into (like F11) |
+| `p repo_path` | print a variable |
+| `w` | where am I? (the call stack) |
+| `q` | quit |
+
+Checked here: at dot 2, `p repo_path` printed `'…/sample_data/sample_project'`,
+`p index_codebase.__module__` printed `'my_claude.context.indexers.hybrid_qdrant'` (the factory
+picked the hybrid Qdrant indexer), and `w` showed `run()` → `initialize()` →
+`get_or_create_index()`.
+
+### What to look for at each dot
+
+**Stage 1 (start-up):**
+
+| Dot | Line | Look at | What it teaches you |
+|---|---|---|---|
+| 1 | `main.py:59` `initialize()` | press F11 to go inside | Stage 1 starts here, before you type anything |
+| 2 | `main.py:33` `return index_codebase(repo_path)` | `repo_path`, `index_codebase.__module__` | Which folder gets indexed; which store `config.yaml` picked |
+| 3 | `indexers/hybrid_qdrant.py:50` `if collection_name in existing:` | `collection_name`, `existing` | The Qdrant collection name; on a second run it's in `existing`, so indexing is skipped |
+| 4 | `indexers/hybrid_qdrant.py:71` `chunks = parse_file(filepath)` | F10, then `chunks[0].name`, `.start_line`, `.content` | **Chunking**: one file becomes whole classes / functions |
+| 5 | `indexers/hybrid_qdrant.py:93` `from_documents(` | `len(docs)`, `docs[0].metadata` | All chunks (28 for `sample_project`) are about to be **embedded and stored** |
+
+**Stage 2 (after you type `/ask …`):**
+
+| Dot | Line | Look at | What it teaches you |
+|---|---|---|---|
+| 6 | `main.py:77` `handle_query(question)` | `question` | Stage 2 starts: exactly what you typed |
+| 7 | `agent/orchestrator.py:12` `agent.invoke(...)` | `agent` | The agent is built; F10 here would run the whole LLM + tool loop at once |
+| 8 | `agent/tools.py:19` `retrieve(query, k=5)` | `query`, the Call Stack | The **LLM's own search words** (compare with your question!); LangChain frames between orchestrator and tool = the agent loop calling the tool |
+| 9 | `retrievers/hybrid_qdrant.py:42` `similarity_search_with_score(` | `collection_name`, `mode`, then F10 and `results` | The same collection as dot 3; the question is embedded and the top 5 come back |
+| 10 | `agent/orchestrator.py:13` `return response["messages"][-1].content` | `response["messages"]` | The whole conversation: your question → the LLM's tool call → the tool's 5 chunks → the final answer |
+
+At dot 8 the program is paused **inside** the agent loop: the LLM has already decided to search.
+If dot 8 is hit twice for one question, the LLM searched again.
+
+> 💡 Line numbers change when the code changes. If a dot lands on the wrong line, search for
+> the code shown in the table. With `provider: chroma`, put dots 3–5 and 9 in the
+> `semantic_chroma.py` files instead.
+
 ## Common beginner mistakes
 
 | Mistake | Why it's wrong | Instead |
@@ -179,7 +271,9 @@ right. my_claude adds two details:
 | Looking for a separate "run the indexer" script | There isn't one: `initialize()` indexes at start-up | Start at `main.py` → `run()` |
 | Thinking every start re-indexes | The indexer reuses an index that already has chunks | Delete `.chromadb/` or the Qdrant collection to rebuild |
 | Thinking the question goes straight to the vector DB | The LLM first decides to search and writes its own words | Follow `handle_query()` → agent → `search_codebase` |
-| Reading folders alphabetically | `agent/` runs *after* `context/indexers/` | Use the reading order above |
+| Reading folders alphabetically | `agent/` runs *after* `context/indexers/` | Use the reading order above, or [step through it](#debug-it-step-through-with-breakpoints) |
+| Waiting at a breakpoint for stage 2 without typing `/ask` | Stage 2 only runs after you type a question in the terminal | Type `/ask …` in the debug terminal |
+| Expecting dots 4–5 on every run | An existing index is reused, so chunking and storing are skipped | Expected; delete the collection (or `.chromadb/`) to see them again |
 | Expecting `observability/` to change answers | It only writes logs | Skip it on a first read |
 
 ## Check yourself

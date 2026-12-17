@@ -2362,7 +2362,47 @@ def capstone_library():
     svg(W, H, b, "capstone-library", CAP, "The my_claude folders as a library: indexers are the librarian who shelves chunks, the vector DB is the shelf, retrievers fetch the 5 best chunks, the agent is the reader who answers, and llm is the brain everyone borrows.")
 
 
+def capstone_breakpoints():
+    W, H = 1100, 800
+    b = title(W, "Where to put breakpoints in my_claude", "10 red dots, in the order the code runs. Stop at each one and look at the variables.")
+
+    def bp_card(x, y, n, where, code, look, col):
+        out = f'<rect x="{x}" y="{y}" width="490" height="78" rx="9" fill="#FFFFFF" stroke="#00000022"/>'
+        out += f'<circle cx="{x + 24}" cy="{y + 26}" r="11" fill="{BAD}" stroke="#7F1D1D" stroke-width="1.5"/>'
+        out += t(x + 24, y + 31, str(n), size=11.5, weight=800, anchor="middle", color="#FFFFFF")
+        out += t(x + 44, y + 24, where, size=13, weight=800, font=MONO, color=ACCENT)
+        out += t(x + 44, y + 45, code, size=11.5, font=MONO)
+        out += t(x + 44, y + 66, "look at: " + look, size=12, color=SOFT)
+        return out
+
+    s1 = [("main.py:59", "llm, embedder, index = initialize()", "start here; F11 steps into initialize()"),
+          ("main.py:33", "return index_codebase(repo_path)", "repo_path; index_codebase.__module__ (which store)"),
+          ("indexers/hybrid_qdrant.py:50", "if collection_name in existing:", "collection_name; already indexed? it returns here"),
+          ("indexers/hybrid_qdrant.py:71", "chunks = parse_file(filepath)", "F10, then chunks[0].name and .start_line"),
+          ("indexers/hybrid_qdrant.py:93", "vector_store = QdrantVectorStore.from_documents(", "len(docs) (28 on sample_project), docs[0]")]
+    s2 = [("main.py:77", "response = handle_query(question)", "question: exactly what you typed"),
+          ("agent/orchestrator.py:12", "response = agent.invoke({...})", "F10 here runs the whole agent loop"),
+          ("agent/tools.py:19", "chunks = retrieve(query, k=5)", "query = the LLM's OWN words; Call Stack panel"),
+          ("retrievers/hybrid_qdrant.py:42", "results = vector_store.similarity_search_with_score(", "the same collection_name as dot 3"),
+          ("agent/orchestrator.py:13", 'return response["messages"][-1].content', "response['messages']: Human, AI, Tool, AI")]
+    for col_i, (x, col, head, sub, rows) in enumerate([(30, GREEN, "STAGE 1 · start-up", "runs once, when you press F5", s1),
+                                                        (560, BLUE, "STAGE 2 · /ask", "runs when you type /ask in the terminal", s2)]):
+        b += note(x, 120, 510, 560, col, rot=0, tape=False)
+        b += t(x + 255, 152, head, size=17, weight=800, anchor="middle")
+        b += t(x + 255, 174, sub, size=12.5, anchor="middle", color=SOFT)
+        for i, (where, code, look) in enumerate(rows):
+            b += bp_card(x + 10, 190 + i * 96, col_i * 5 + i + 1, where, code, look, col)
+            if i < 4:
+                b += arrow(x + 255, 190 + i * 96 + 80, x + 255, 190 + (i + 1) * 96 - 2, width=1.8)
+    b += t(285, 702, "Dots 4–5 are hit only on the FIRST run (no index yet).", size=12.5, weight=700, anchor="middle", color=SOFT)
+    b += note(30, 722, 1040, 62, "#FFFFFF", rot=0, tape=False)
+    b += t(50, 748, "F5 continue to the next dot    F10 step over a line    F11 step into a function    Shift+F11 step out", size=13.5, weight=800, font=MONO)
+    b += t(50, 770, "Line numbers move when the code changes: search for the code shown on each card.", size=12.5, color=SOFT)
+    svg(W, H, b, "capstone-breakpoints", CAP, "Where to put breakpoints in my_claude: stage 1 at main.py lines 59 and 33 and hybrid_qdrant indexer lines 50, 71 and 93; stage 2 at main.py line 77, orchestrator lines 12 and 13, tools.py line 19 and the hybrid_qdrant retriever line 42, with what to look at in each.")
+
+
 if __name__ == "__main__":
+    capstone_breakpoints()
     capstone_two_stages()
     capstone_library()
     capstone_big_picture()
