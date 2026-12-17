@@ -8,7 +8,7 @@
 | | |
 |---|---|
 | 📍 **Status** | Phases 1–3 work: indexing, `/ask` (an agent with a search tool), hybrid search with Qdrant · Phase 4 (code graph) is next · [full roadmap](docs/roadmap.md) |
-| 🧭 **New here?** | Read this page, then [Architecture](docs/architecture.md). Words you don't know → [glossary](../docs/glossary.md) |
+| 🧭 **New here?** | Read this page, then the [code walkthrough](docs/code-walkthrough.md) (how it runs, file by file), then [Architecture](docs/architecture.md). Words you don't know → [glossary](../docs/glossary.md) |
 | 🛠️ **Run it** | [Setup and running](docs/setup.md) |
 
 ## What it does (and will do)
@@ -67,6 +67,7 @@ other projects, Docker, Neo4j Aura and more: [Setup and running](docs/setup.md).
 capstone_project/
 ├── README.md               ← you are here
 ├── docs/
+│   ├── code-walkthrough.md ← start here: the two stages, file by file
 │   ├── architecture.md     ← every component, the start-up and /ask flows
 │   ├── setup.md            ← install, run (here or from any project), stores, settings
 │   ├── vector-stores.md    ← ChromaDB vs. Qdrant, semantic vs. hybrid

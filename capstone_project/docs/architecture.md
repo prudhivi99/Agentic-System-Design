@@ -1,6 +1,6 @@
 # Architecture
 
-> [← Capstone home](../README.md) · [Setup](setup.md) · [Vector stores](vector-stores.md) · [Roadmap](roadmap.md) · [Design decisions](decisions.md)
+> [← Capstone home](../README.md) · [Code walkthrough](code-walkthrough.md) · [Setup](setup.md) · [Vector stores](vector-stores.md) · [Roadmap](roadmap.md) · [Design decisions](decisions.md)
 
 ## In one sentence
 
@@ -9,7 +9,10 @@ and (as it grows) answers questions about that code and changes it.**
 
 ## The whole system in one picture
 
-Start here. This is the "whiteboard" view: every part of my_claude, and the order in which
+> New to the code? Read the [code walkthrough](code-walkthrough.md) first: the same flow as two
+> simple stages, file by file.
+
+This is the "whiteboard" view: every part of my_claude, and the order in which
 they call each other. **Letters A–C** happen once when my_claude starts. **Numbers 1–9** happen
 every time you type `/ask`.
 
