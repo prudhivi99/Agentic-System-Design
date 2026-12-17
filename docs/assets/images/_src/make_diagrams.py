@@ -2287,7 +2287,84 @@ def capstone_big_picture():
     svg(W, H, b, "capstone-big-picture", CAP, "my_claude in one picture. At start-up: A run, B initialize the LLM and embedder, C index the folder into Qdrant or ChromaDB. On every /ask: 1 you type /ask into main.py, 2 main calls handle_query in the orchestrator, 3 which creates the agent with agent/factory.py, 4 using the LLM from llm/factory.py and 5 the search_codebase tool, 6 the LLM calls the tool, 7 which calls the retriever, 8 which gets the top 5 chunks from the store, 9 the answer goes back and is printed as Markdown.")
 
 
+def capstone_two_stages():
+    W, H = 1100, 930
+    b = title(W, "How my_claude runs: two stages", "Type my_claude → main.py run() → stage 1 once, then stage 2 for every question.")
+    # starting point
+    b += f'<rect x="455" y="112" width="190" height="34" rx="8" fill="{INK}"/>' + t(550, 135, "$ my_claude", size=15, weight=700, anchor="middle", color="#FFFFFF", font=MONO)
+    b += arrow(550, 148, 550, 170)
+    b += f'<rect x="420" y="172" width="260" height="56" rx="10" fill="{YELLOW}" stroke="{INK}" stroke-width="1.6"/>'
+    b += t(550, 196, "main.py  →  run()", size=15, weight=800, anchor="middle", font=MONO)
+    b += t(550, 216, "the starting point", size=12, anchor="middle", color=SOFT)
+    b += arrow(430, 215, 260, 262, bend=0.08) + arrow(670, 215, 840, 262, bend=-0.08)
+    b += t(300, 230, "first: initialize()", size=12.5, weight=800, anchor="middle", color=ACCENT)
+    b += t(800, 230, "then: wait for /ask (loop)", size=12.5, weight=800, anchor="middle", color=ACCENT)
+
+    def stage(x, col, head, sub, steps, y0=268):
+        out = note(x, y0, 440, 600, col, rot=0, tape=False)
+        out += t(x + 220, y0 + 30, head, size=17, weight=800, anchor="middle")
+        out += t(x + 220, y0 + 52, sub, size=12.5, anchor="middle", color=SOFT)
+        for i, (what, code) in enumerate(steps):
+            y = y0 + 70 + i * 62
+            out += f'<rect x="{x + 15}" y="{y}" width="395" height="50" rx="8" fill="#FFFFFF" stroke="#00000022"/>'
+            out += badge(x + 37, y + 25, i + 1, r=12, fill=col)
+            out += t(x + 58, y + 21, what, size=13.5, weight=800)
+            out += t(x + 58, y + 40, code, size=11.5, font=MONO, color=ACCENT)
+        return out
+
+    s1 = [("Build the LLM + the embedder", "main.py · initialize() → llm/factory.py"),
+          ("Pick the store from config.yaml", "indexers/factory.py · get_indexer()"),
+          ("Index already has chunks? → yes: reuse it", "indexers/<store>.py · index_codebase()"),
+          ("No: find the code files", "indexers/code_parser.py · get_source_files()"),
+          ("CHUNKING: whole functions / classes", "indexers/code_parser.py · parse_file()"),
+          ("EMBEDDING: chunk text → vector", "embedder from llm/factory.py"),
+          ("STORE in the vector DB", "from_documents() / upsert()")]
+    s2 = [("You type /ask <question>", "main.py → handle_query(question)"),
+          ("Build the agent: LLM + search tool", "agent/orchestrator.py → agent/factory.py"),
+          ("LLM decides to search, writes its own words", "the LLM (agent loop)"),
+          ("The tool is called", "agent/tools.py · search_codebase(words)"),
+          ("Pick the matching retriever", "retrievers/factory.py · get_retriever()"),
+          ("Embed the words, FETCH the top 5 chunks", "retrievers/<store>.py · retrieve(q, k=5)"),
+          ("LLM reads the 5 chunks → writes the answer", "the LLM (or it searches again)"),
+          ("Answer printed as Markdown", "main.py · console.print(Markdown(...))")]
+    b += stage(30, GREEN, "STAGE 1 · Before any question", "once, at start-up: chunk → embed → store", s1)
+    b += stage(630, BLUE, "STAGE 2 · When you /ask", "every question: search → top 5 → answer", s2)
+    # shared vector DB in the middle
+    b += f'<rect x="483" y="640" width="134" height="110" rx="12" fill="#FFFFFF" stroke="{INK}" stroke-width="1.6"/>'
+    b += i_db(550, 680, 1.0) + t(550, 722, "vector DB", size=13.5, weight=800, anchor="middle") + t(550, 740, "Qdrant / Chroma", size=11, anchor="middle", color=SOFT)
+    b += arrow(441, 735, 480, 712, width=2.2) + t(470, 770, "writes", size=11.5, weight=800, anchor="middle", color=GOOD)
+    b += arrow(620, 690, 643, 690, width=2.2) + arrow(643, 708, 620, 708, width=2.2) + t(632, 770, "reads", size=11.5, weight=800, anchor="middle", color="#1D4ED8")
+    # loop back
+    b += arrow(1042, 735, 1042, 490, bend=-0.06, dashed=True, color=SOFT)
+    b += '<g transform="rotate(-90 1063 612)">' + t(1063, 616, "search again?", size=11.5, anchor="middle", color=SOFT, italic=True) + "</g>"
+    b += note(30, 882, 1040, 36, "#FFFFFF", rot=0, tape=False)
+    b += t(550, 906, "Both stages use the SAME embedder (llm/factory.py), so a question and a chunk can be compared.", size=13.5, weight=800, anchor="middle")
+    svg(W, H, b, "capstone-two-stages", CAP, "How my_claude runs in two stages. The my_claude command calls main.py run(). Stage 1, once at start-up: build the LLM and embedder, pick the store, reuse the index if it has chunks, otherwise find files, chunk them, embed them and store them in the vector DB. Stage 2, for every /ask: handle_query builds the agent, the LLM writes search words, the search_codebase tool calls the retriever, which embeds the words and fetches the top 5 chunks from the vector DB, the LLM writes the answer and main.py prints it.")
+
+
+def capstone_library():
+    W, H = 1100, 430
+    b = title(W, "The folders as a library", "An easy way to remember what each folder in my_claude/ does.")
+    cards = [(GREEN, "context/indexers/", "the librarian", ["puts books (chunks)", "on the shelf", "", "stage 1"]),
+             ("#FFFFFF", "vector DB", "the shelf", ["Qdrant or ChromaDB:", "where the chunks live", "", "both stages"]),
+             (GREEN, "context/retrievers/", "the fetcher", ["brings the 5 best", "books for a question", "", "stage 2"]),
+             (BLUE, "agent/", "the reader", ["asks for books,", "reads them, answers", "", "stage 2"]),
+             (PURPLE, "llm/", "the brain", ["LLM + embedder that", "everyone borrows", "", "both stages"])]
+    for i, (col, folder, role, lines) in enumerate(cards):
+        x = 35 + i * 210
+        b += note(x, 125, 190, 230, col, rot=(-1, 0.8, -0.6, 1, -0.8)[i])
+        b += (i_db(x + 95, 170, 0.9) if folder == "vector DB" else i_book(x + 95, 170, 0.9) if "context" in folder else i_brain(x + 95, 170, 0.9) if folder == "llm/" else i_eye(x + 95, 170, 0.9))
+        b += t(x + 95, 222, folder, size=13, weight=800, anchor="middle", font=MONO)
+        b += t(x + 95, 248, role, size=16, weight=800, anchor="middle", color=ACCENT)
+        b += t(x + 95, 278, lines[:2], size=12.5, anchor="middle")
+        b += t(x + 95, 335, lines[3], size=11.5, anchor="middle", color=SOFT, italic=True)
+    b += t(W / 2, 395, "Not in the flow: observability/ (logs) and config.py + config.yaml (settings) are used by all of them.", size=13, anchor="middle", color=SOFT)
+    svg(W, H, b, "capstone-library", CAP, "The my_claude folders as a library: indexers are the librarian who shelves chunks, the vector DB is the shelf, retrievers fetch the 5 best chunks, the agent is the reader who answers, and llm is the brain everyone borrows.")
+
+
 if __name__ == "__main__":
+    capstone_two_stages()
+    capstone_library()
     capstone_big_picture()
     capstone_chroma_vs_qdrant()
     capstone_semantic_vs_hybrid()
