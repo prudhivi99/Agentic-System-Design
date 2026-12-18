@@ -39,14 +39,18 @@ page that explains the term in depth.
 | **Fine-tuning** | Training a model further on your examples. Good for behavior/style, poor for facts. |
 | **Token** | The unit LLMs read and charge by; roughly ¾ of an English word. Code often uses more tokens per character. |
 | **Workflow / chain** | Fixed steps written in code, always in the same order. See [What is an agent?](concepts/02-agentic-ai/01-what-is-an-agent.md). |
-| **ReAct** | The common agent loop: Reason (think) → Act (call a tool) → Observe (read result), repeated. |
+| **ReAct** | The common agent loop: Reason (think) → Act (call a tool) → Observe (read result), repeated. In the 8-step tool call: Reason = step 3, Act = steps 4–5, Observe = step 6 (see [Building blocks](concepts/02-agentic-ai/02-building-blocks.md)). |
 | **System prompt** | Instructions that tell the LLM its role, rules and output format. |
 | **Short-term memory (STM)** | The conversation history of one chat / thread, resent to the LLM each call. See [Short-term memory](concepts/04-context-engineering/02-short-term-memory.md). |
 | **Long-term memory (LTM)** | Facts, preferences, episodes and skills kept across chats, retrieved when relevant. See [Long-term memory](concepts/04-context-engineering/03-long-term-memory.md). |
 | **Guardrail** | A limit or check around an agent: max steps, human approval, allowed tools. |
 | **Human in the loop** | A person approves or corrects the agent's actions before they take effect. |
 | **Multi-agent system** | Several specialised agents working together, usually coordinated by a planner. |
-| **Tracing** | Recording every LLM call and tool call so you can debug the agent (e.g. LangSmith). |
+| **Tracing** | Recording every LLM call and tool call so you can debug the agent (e.g. LangSmith). See [Tracing](concepts/05-llmops/01-tracing.md). |
+| **Trace / span** | A trace is one whole run (one `/ask`); a span is one step inside it (an LLM call, a tool call). Spans nest into a tree. See [Tracing](concepts/05-llmops/01-tracing.md). |
+| **LangSmith** | The LangChain team's tracing and eval platform; traces usually go to their cloud. See [Tracing](concepts/05-llmops/01-tracing.md). |
+| **Langfuse** | An open-source tracing platform you can self-host, so traces stay on your own machines. See [Tracing](concepts/05-llmops/01-tracing.md). |
+| **LLMOps** | Running LLM apps for real: tracing, evals, cost, releases. See [LLMOps](concepts/05-llmops/README.md). |
 | **AST (Abstract Syntax Tree)** | Code turned into a tree of its parts (classes, functions, `if`s…), keeping meaning and dropping formatting. See [Chunking code with AST](concepts/01-rag/07-chunking-code-with-ast.md). |
 | **AST node** | One part of the tree, e.g. `ClassDef`, `FunctionDef`, `If`. Knows its type and the lines where it starts and ends. |
 | **Parser** | The program that reads code and builds the AST (Python: `ast.parse`). |
@@ -127,3 +131,8 @@ page that explains the term in depth.
 | **Virtual environment (`.venv`)** | A folder with a project's own Python and packages, so projects don't clash. Never committed. See [uv for beginners](setup/uv.md). |
 | **Lock file (`uv.lock`)** | The exact version of every installed package, so everyone gets the same setup. Committed. See [uv for beginners](setup/uv.md). |
 | **Editable install** | Installing a project so it runs your source files directly: code changes show up without reinstalling. See [uv for beginners](setup/uv.md). |
+| **MCP (Model Context Protocol)** | A standard way for agent apps to find and call tools: tools are written once as MCP servers and work with any MCP app. See [MCP](concepts/02-agentic-ai/05-mcp.md). |
+| **MCP host / client / server** | Host = the app with the LLM; client = a connector inside the host, one per server; server = a program that exposes a list of tools. See [MCP](concepts/02-agentic-ai/05-mcp.md). |
+| **JSON-RPC** | A simple format for "call this method with these arguments" messages in JSON; MCP uses it (`tools/list`, `tools/call`). See [MCP](concepts/02-agentic-ai/05-mcp.md). |
+| **Transport (MCP)** | The "wire" between an MCP client and server: **stdio** (a local program, talking through standard input/output) or **Streamable HTTP** (a server at a URL). See [MCP](concepts/02-agentic-ai/05-mcp.md). |
+| **Skill** | A packaged set of instructions (and maybe scripts) that teaches an agent how to do a kind of task. Know-how, where MCP gives abilities. See [MCP vs. skills](concepts/02-agentic-ai/05-mcp.md#mcp-vs-skills-a-quick-note). |

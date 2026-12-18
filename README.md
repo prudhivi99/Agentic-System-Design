@@ -14,7 +14,7 @@ runnable exercises, and a final project.
 flowchart LR
     S["0. Setup<br/>(10 min)"] --> R["1. RAG concepts<br/>(15 short pages)"]
     R --> M1["Run module 01-rag<br/>+ experiments"]
-    M1 --> A["2. Agentic AI concepts<br/>(4 short pages)"]
+    M1 --> A["2. Agentic AI concepts<br/>(5 short pages)"]
     A --> P["Final project"]
 ```
 
@@ -24,9 +24,10 @@ flowchart LR
 | 1 | Learn RAG: why, chunking, embeddings, chunk size and k, when (not) to use, testing | [RAG learning path](docs/concepts/01-rag/README.md) |
 | 2 | Run the RAG agent and do the experiments | [Module 01 – RAG](modules/01-rag/README.md), [Module 02 – AST chunking](modules/02-semanticrag-with-ast/README.md), [Module 03 – Lexical RAG](modules/03-lexicalrag/README.md), [Module 04 – Hybrid RAG](modules/04-hybridrag/README.md) |
 | 2b | Learn Graph RAG, then run its module | [Graph RAG learning path](docs/concepts/03-graph-rag/README.md), [Module 05 – Graph RAG](modules/05-graphrag/README.md) |
-| 3 | Learn agents: the loop, building blocks, agentic RAG, use cases | [Agentic AI learning path](docs/concepts/02-agentic-ai/README.md) |
+| 3 | Learn agents: the loop, building blocks (with the animated tool call), agentic RAG, use cases, MCP | [Agentic AI learning path](docs/concepts/02-agentic-ai/README.md) |
 | 3b | Learn context engineering: the context window, short- and long-term memory | [Context engineering learning path](docs/concepts/04-context-engineering/README.md) |
-| 4 | Build the final project | [Project](capstone_project/README.md) |
+| 3c | Learn LLMOps: tracing with LangSmith vs. Langfuse | [LLMOps learning path](docs/concepts/05-llmops/README.md) |
+| 4 | Build the final project (and see more project ideas) | [Project](capstone_project/README.md), [Agent project ideas](docs/project-ideas.md) |
 
 Stuck on a word? → [Glossary](docs/glossary.md)
 
@@ -63,6 +64,7 @@ topic linked to its doc, with ✅ / 🟡 / ⚪ status. Currently: **week 1, sect
 | 2 | [Building blocks](docs/concepts/02-agentic-ai/02-building-blocks.md) | Model, instructions, tools, memory, planning, guardrails |
 | 3 | [Agentic RAG](docs/concepts/02-agentic-ai/03-agentic-rag.md) | How is it different from classic RAG? |
 | 4 | [Use cases](docs/concepts/02-agentic-ai/04-use-cases.md) | Where agents shine, and when NOT to use one |
+| 5 | [MCP](docs/concepts/02-agentic-ai/05-mcp.md) | Why a standard for tools? Host, client, server; stdio vs. HTTP |
 
 ### 03 – Graph RAG
 
@@ -79,6 +81,12 @@ topic linked to its doc, with ✅ / 🟡 / ⚪ status. Currently: **week 1, sect
 | 1 | [What is context engineering?](docs/concepts/04-context-engineering/01-what-is-context-engineering.md) | What goes into the context window? Lost in the middle; 5 techniques |
 | 2 | [Short-term memory](docs/concepts/04-context-engineering/02-short-term-memory.md) | How does a chat "remember"? Sliding window vs. summary |
 | 3 | [Long-term memory](docs/concepts/04-context-engineering/03-long-term-memory.md) | What to remember across chats, and how |
+
+### 05 – LLMOps
+
+| # | Page | Key question it answers |
+|---|---|---|
+| 1 | [Tracing](docs/concepts/05-llmops/01-tracing.md) | How do I see every step my agent took? LangSmith vs. Langfuse |
 
 ## 🧪 Modules (code + experiments)
 
@@ -111,12 +119,14 @@ Agentic-System-Design/
 │   ├── setup/             ← environment setup, uv guide (commands for beginners)
 │   ├── concepts/
 │   │   ├── 01-rag/        ← RAG learning path (15 pages)
-│   │   ├── 02-agentic-ai/ ← Agentic AI learning path (4 pages)
+│   │   ├── 02-agentic-ai/ ← Agentic AI learning path (5 pages)
 │   │   ├── 03-graph-rag/  ← Graph RAG learning path (3 pages)
-│   │   └── 04-context-engineering/ ← context window, memory (3 pages)
+│   │   ├── 04-context-engineering/ ← context window, memory (3 pages)
+│   │   └── 05-llmops/     ← tracing (1 page)
 │   ├── assets/images/     ← pictures used in the docs (e.g. from LinkedIn posts)
 │   ├── templates/         ← template for module READMEs
 │   ├── course-roadmap.md  ← the course's 5 sections and what's covered so far
+│   ├── project-ideas.md   ← agent project ideas: what is RAG, what is a tool
 │   ├── references.md      ← collected posts and articles
 │   └── glossary.md        ← terms and definitions
 ├── modules/               ← one numbered folder per course module (code + notes)

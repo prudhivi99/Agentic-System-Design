@@ -1,6 +1,6 @@
 # 4. Agentic AI use cases, and when not to use agents
 
-> ⏱ 15 min · Prerequisites: [What is an agent?](01-what-is-an-agent.md) · [← Learning path](README.md)
+> ⏱ 15 min · Prerequisites: [What is an agent?](01-what-is-an-agent.md) · [← Learning path](README.md) · [Next: MCP →](05-mcp.md)
 
 ## In one sentence
 
@@ -132,4 +132,4 @@ Human approval before any restart (and/or allow restarts only for specific servi
 
 ---
 
-[← Agentic RAG](03-agentic-rag.md) · [Back to learning path](README.md)
+[← Agentic RAG](03-agentic-rag.md) · [Back to learning path](README.md) · [Next: MCP →](05-mcp.md)

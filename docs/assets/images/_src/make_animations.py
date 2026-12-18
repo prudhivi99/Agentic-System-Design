@@ -9,9 +9,12 @@ How it works:
 
 Needs: Node with the `playwright` package (and its Chromium), and Python with Pillow.
 Run from the repo root:
-    python3 docs/assets/images/_src/make_animations.py
+    python3 docs/assets/images/_src/make_animations.py                 # all animations
+    python3 docs/assets/images/_src/make_animations.py tool-calling    # just one
 
-Output: docs/assets/images/capstone/capstone-two-stages-animated.gif
+Outputs (see ANIMATIONS at the bottom):
+    docs/assets/images/capstone/capstone-two-stages-animated.gif
+    docs/assets/images/02-agentic-ai/tool-calling-animated.gif
 """
 
 import json
@@ -289,15 +292,133 @@ def timeline():
     return f
 
 
-def main():
-    frames = timeline()
-    out = OUT / "capstone" / "capstone-two-stages-animated.gif"
+# ---------------------------------------------------------------------------
+# Animation 2: the 8-step tool call (docs/concepts/02-agentic-ai/02-building-blocks.md)
+# Uses the same example question as the capstone: the app calls search_codebase once.
+# ---------------------------------------------------------------------------
+TC_ARROWS = {  # step: (x1, y1, x2, y2, packet text)
+    1: (175, 250, 325, 250, "question"),
+    2: (565, 205, 785, 205, "question + tools"),
+    3: (785, 255, 565, 255, "call search_codebase"),
+    4: (420, 405, 420, 458, "run"),
+    5: (480, 458, 480, 405, "5 chunks"),
+    6: (565, 305, 785, 305, "tool result"),
+    7: (785, 355, 565, 355, "final answer"),
+    8: (325, 385, 175, 385, "answer"),
+}
+TC_TEXT = {
+    0: ("The LLM never runs a tool. It asks; your app runs it.", "Watch one question go through all 8 steps (our capstone, my_claude)."),
+    1: ("1 · The user asks the app", '"How does the app stop a user from creating too many tasks?"'),
+    2: ("2 · App → LLM: the question + the list of tools", "The tool list = name, description and arguments of search_codebase."),
+    3: ("3 · LLM → app: \"please call search_codebase\"", 'It only WRITES the request: search_codebase(query="task limit check").'),
+    4: ("4 · The app runs the tool", "The LLM can't run code. Your app calls retrieve(query, k=5)."),
+    5: ("5 · The tool returns its result", "5 code chunks come back from the vector DB."),
+    6: ("6 · App → LLM: here is the tool result", "The LLM reads the chunks. Not enough? It goes back to step 3."),
+    7: ("7 · LLM → app: the final answer", "No more tool calls asked for, so the loop stops."),
+    8: ("8 · App → user: the answer", "Done: 2 LLM calls, 1 tool call, 4 messages."),
+    9: ("ReAct = Reason (3) → Act (4, 5) → Observe (6)", "Steps 2–6 repeat when the LLM needs another tool call."),
+}
+TC_REACT = {3: ("REASON", PURPLE), 4: ("ACT", GREEN), 5: ("ACT", GREEN), 6: ("OBSERVE", BLUE)}
+TC_MSGS = [  # (shown from step, text, colour)
+    (1, "HumanMessage   the question", PINK),
+    (3, "AIMessage      tool_calls=[search_codebase]", PURPLE),
+    (5, "ToolMessage    5 chunks", GREEN),
+    (7, "AIMessage      the final answer", PURPLE),
+]
+
+
+def tc_frame(st):
+    step, k = st["step"], st.get("k")
+    done = st.get("done", step)
+    b = []
+    head, sub = TC_TEXT[9 if done == 9 else step]
+    b.append(t(30, 60, head, size=24, weight=800))
+    b.append(t(30, 92, sub, size=15.5, color=SOFT, font=MONO if step in (1, 3) else FONT))
+    if step in TC_REACT:
+        lbl, col = TC_REACT[step]
+        b.append(f'<rect x="{W - 200}" y="34" width="170" height="36" rx="18" fill="{col}" stroke="{INK}" stroke-width="1.6"/>')
+        b.append(t(W - 115, 58, "ReAct: " + lbl, size=15, weight=800, anchor="middle"))
+    # the actors
+    b.append(note(30, 190, 140, 240, PINK, rot=0, tape=False))
+    b.append(t(100, 320, "User", size=18, weight=800, anchor="middle"))
+    b.append(note(330, 150, 230, 255, YELLOW, rot=0, tape=False))
+    b.append(t(445, 180, "Your app", size=18, weight=800, anchor="middle"))
+    b.append(t(445, 200, "(agent code)", size=12.5, anchor="middle", color=SOFT))
+    b.append(t(445, 335, ["agent/orchestrator.py", "agent.invoke(...)"], size=12, anchor="middle", color=SOFT, font=MONO))
+    b.append(note(790, 150, 180, 255, BLUE, rot=0, tape=False))
+    b.append(i_brain(880, 210, 0.9, fill="#FFFFFF"))
+    b.append(t(880, 262, "LLM", size=18, weight=800, anchor="middle"))
+    b.append(t(880, 282, "gpt-4o", size=12.5, anchor="middle", color=SOFT, font=MONO))
+    b.append(note(360, 460, 180, 70, GREEN, rot=0, tape=False))
+    b.append(t(450, 490, "Tool", size=16, weight=800, anchor="middle"))
+    b.append(t(450, 512, "search_codebase", size=12, anchor="middle", color=SOFT, font=MONO))
+    # arrows: done = grey, current = orange, future = hidden
+    for n, (x1, y1, x2, y2, _) in TC_ARROWS.items():
+        if n < done or (n == step and k is None and st.get("arrived")):
+            b.append(arrow(x1, y1, x2, y2, width=1.6, color="#B9AE98"))
+            b.append(t(x1 - 12 if x1 == x2 and y2 > y1 else (x1 + 12 if x1 == x2 else (x1 + x2) / 2), (y1 + y2) / 2 + 4 if x1 == x2 else y1 - 7,
+                       str(n), size=12, weight=800, anchor="end" if x1 == x2 and y2 > y1 else ("start" if x1 == x2 else "middle"), color="#B9AE98"))
+        elif n == step and step:
+            b.append(arrow(x1, y1, x2, y2, width=3, color=ACCENT))
+    # the moving packet
+    if step and step in TC_ARROWS:
+        x1, y1, x2, y2, txt = TC_ARROWS[step]
+        kk = 1.0 if st.get("arrived") else (0.0 if k is None else ease(k))
+        if x1 == x2:  # short vertical arrows: stop the packet before it covers a label
+            kk *= 0.55
+        px, py = lerp(x1, x2, kk), lerp(y1, y2, kk)
+        w = len(txt) * 7.6 + 24
+        b.append(f'<rect x="{px - w / 2:.0f}" y="{py - 15:.0f}" width="{w:.0f}" height="30" rx="15" fill="#FFFFFF" stroke="{ACCENT}" stroke-width="2.4"/>')
+        b.append(t(px, py + 5, txt, size=13, weight=800, anchor="middle"))
+    # messages list (response["messages"])
+    b.append(f'<rect x="600" y="440" width="370" height="170" rx="14" fill="#FFFFFF" stroke="#D6CCB8" stroke-width="2"/>')
+    b.append(t(615, 465, 'response["messages"] so far', size=13, weight=800, color=SOFT, font=MONO))
+    shown = 0
+    for frm, txt, col in TC_MSGS:
+        if done > frm or (done == frm and st.get("arrived")) or step == 0 and done == 9:
+            y = 480 + shown * 31
+            b.append(f'<rect x="615" y="{y}" width="340" height="25" rx="7" fill="{col}" stroke="{INK}" stroke-width="1"/>')
+            b.append(t(625, y + 17, txt, size=12, font=MONO, weight=700))
+            shown += 1
+    # step dots
+    b.append(t(30, 575, "step", size=12.5, weight=800, color=SOFT))
+    for n in range(1, 9):
+        cx = 90 + (n - 1) * 56
+        on = n == step
+        fill = ACCENT if on else ("#B9AE98" if n < done or done == 9 else "#FFFFFF")
+        b.append(f'<circle cx="{cx}" cy="590" r="17" fill="{fill}" stroke="{INK}" stroke-width="1.5"/>')
+        b.append(t(cx, 595, str(n), size=14, weight=800, anchor="middle", color="#FFFFFF" if on else INK))
+    return "".join(b)
+
+
+def tc_timeline():
+    f = [({"step": 0, "done": 0}, 3500)]
+    for n in range(1, 9):
+        f.append(({"step": n}, 1300))
+        for k in (0.25, 0.5, 0.75):
+            f.append(({"step": n, "k": k}, 140))
+        f.append(({"step": n, "arrived": True}, 3200 if n in (3, 4, 6) else 2400))
+    f.append(({"step": 0, "done": 9}, 4500))
+    return f
+
+
+ANIMATIONS = {
+    "two-stages": (timeline, frame, "capstone/capstone-two-stages-animated.gif"),
+    "tool-calling": (tc_timeline, tc_frame, "02-agentic-ai/tool-calling-animated.gif"),
+}
+
+
+def render(name):
+    timeline_fn, frame_fn, rel = ANIMATIONS[name]
+    frames = timeline_fn()
+    out = OUT / rel
+    out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         svgs = []
         for i, (st, _) in enumerate(frames):
             p = tmp / f"f{i:03d}.svg"
-            p.write_text(wrap(frame(st)), encoding="utf-8")
+            p.write_text(wrap(frame_fn(st)), encoding="utf-8")
             svgs.append(str(p))
         js = """
 const { chromium } = require('playwright'); const fs = require('fs');
@@ -313,6 +434,12 @@ const { chromium } = require('playwright'); const fs = require('fs');
         pal = [im.quantize(colors=128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE) for im in imgs]
         pal[0].save(out, save_all=True, append_images=pal[1:], duration=[d for _, d in frames], loop=0, optimize=True)
     print("wrote", out.relative_to(OUT.parents[1]), f"({len(frames)} frames, {sum(d for _, d in frames) / 1000:.0f} s)")
+
+
+def main():
+    """Render every animation, or only the ones named on the command line."""
+    for name in sys.argv[1:] or ANIMATIONS:
+        render(name)
 
 
 if __name__ == "__main__":
