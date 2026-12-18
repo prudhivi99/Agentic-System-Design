@@ -77,13 +77,15 @@ course:
 | `my_claude/context/retrievers/semantic_qdrant.py` | `retrieve(query, k=5)`: the 5 nearest chunks in Qdrant by meaning | ✅ |
 | `my_claude/context/retrievers/hybrid_qdrant.py` | `retrieve(query, k=5)`: dense, sparse (BM25) or both merged with RRF inside Qdrant, per `retrieval_mode` | ✅ |
 | `my_claude/agent/tools.py` | `@tool search_codebase(query)`: calls `get_retriever()(query, k=5)` and formats the chunks as `File: … (lines …)`, `Type: … — name`, `Code: …` for the LLM | ✅ |
-| `my_claude/agent/factory.py` | `build_agent()`: `create_agent(llm, tools=[search_codebase], system_prompt=…, checkpointer=…, middleware=[summarization])`. The prompt says: always search first, cite files, functions and lines, say so if not found | ✅ |
+| `my_claude/agent/factory.py` | `build_agent()`: `create_agent(llm, tools=[search_codebase + 6 file tools + 2 terminal tools], system_prompt=…, checkpointer=…, middleware=[summarization])`. The prompt says: always search first, cite files, functions and lines, say so if not found | ✅ |
 | `my_claude/agent/orchestrator.py` | `handle_query(question, thread_id)`: builds the agent, runs it with `{"configurable": {"thread_id": ...}}`, returns the final message's text | ✅ |
+| `my_claude/tools/filesystem_tools.py` | `@tool`s `read_file`, `write_file`, `append_file`, `delete_file`, `list_directory`, `file_exists`: errors come back as text ([tools](tools.md)) | ✅ |
+| `my_claude/tools/terminal_tools.py` | `@tool`s `run_command`, `run_in_directory`: a shell command, 30 s timeout, small blocklist ([tools](tools.md)) | ✅ |
 | `my_claude/memory/short_term.py` | `get_checkpointer()`: a LangGraph `SqliteSaver` on `.memory/memory.db`; saves every message of each thread. `get_summarization_middleware()`: over `summarize_at_tokens`, older messages become one summary ([memory](memory.md)) | ✅ |
 | `my_claude/memory/session.py` | `get_current_session()`, `new_session()`, `switch_session()`: the `thread_id` (a `uuid4`) kept in `.memory/current_session` | ✅ |
 | graph index (Neo4j) | Calls and imports between functions | phase 4 |
 | keyword index (Elasticsearch) | Not needed for now: Qdrant hybrid does BM25 + RRF ([why](vector-stores.md#why-do-we-need-a-second-vector-store)) | dropped for now |
-| more tools | Read a file, grep, edit, run tests | phase 5 |
+| more tools + guardrails | grep, edit part of a file; ask before writing, deleting or running commands | phase 5 |
 | memory: preferences | Remember the user across sessions (long-term memory) | phase 6 |
 
 ## Code map: which file calls which

@@ -283,4 +283,4 @@ wrong, which is why they're easy to forget.
 
 ---
 
-[← Code walkthrough](code-walkthrough.md) · [Architecture](architecture.md) · [Roadmap](roadmap.md)
+[← Code walkthrough](code-walkthrough.md) · [Architecture](architecture.md) · [Roadmap](roadmap.md) · [Next: Tools →](tools.md)

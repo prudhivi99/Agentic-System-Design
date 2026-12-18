@@ -7,7 +7,7 @@
 
 | | |
 |---|---|
-| 📍 **Status** | Phases 1–3 work: indexing, `/ask` (an agent with a search tool), hybrid search with Qdrant · Phase 4 (code graph) is next · [full roadmap](docs/roadmap.md) |
+| 📍 **Status** | Phases 1–3 work: indexing, `/ask` (an agent with tools), hybrid search with Qdrant · Also done: chat memory with summaries, file and terminal tools ([tools](docs/tools.md)) · Phase 4 (code graph) is next · [full roadmap](docs/roadmap.md) |
 | 🧭 **New here?** | Read this page, then the [code walkthrough](docs/code-walkthrough.md) (how it runs, file by file), then [Architecture](docs/architecture.md). Words you don't know → [glossary](../docs/glossary.md) |
 | 🛠️ **Run it** | [Setup and running](docs/setup.md) |
 
@@ -72,6 +72,7 @@ capstone_project/
 │   ├── setup.md            ← install, run (here or from any project), stores, settings
 │   ├── vector-stores.md    ← ChromaDB vs. Qdrant, semantic vs. hybrid
 │   ├── memory.md           ← short-term memory: checkpointer, thread_id, sessions
+│   ├── tools.md            ← why tools; the 9 tools (search, files, terminal) and their risks
 │   ├── roadmap.md          ← 7 build phases + known issues
 │   └── decisions.md        ← why each tool was chosen
 ├── pyproject.toml, uv.lock ← its own uv project (Python 3.12)
@@ -112,7 +113,7 @@ capstone_project/
 | 02 – AST chunking | Chunks = whole functions / classes (tree-sitter, many languages) | 1 | ✅ |
 | 03 / 04 – Lexical, hybrid | Qdrant: BM25 sparse vectors + dense, merged with RRF ([vector stores](docs/vector-stores.md)) | 3 | ✅ |
 | 05 – Graph RAG | Neo4j code graph: calls, imports | 4 | ⚪ |
-| Agentic AI | `/ask` is an agent with a search tool ✅; more tools (read, grep, edit, run tests) to come | 2, 5 | 🟡 |
+| Agentic AI | `/ask` is an agent with 9 tools: search, files, terminal ✅ ([tools](docs/tools.md)); grep, partial edit and ask-before-acting to come | 2, 5 | 🟡 |
 | Context engineering | Chat memory: SQLite checkpointer + sessions ✅ ([memory](docs/memory.md)); summaries to come | 6 | 🟡 |
 | RAG evals, LLMOps | Golden dataset, metrics, tracing | 7 | ⚪ |
 
