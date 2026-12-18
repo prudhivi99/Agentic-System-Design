@@ -52,7 +52,7 @@ per chunk, and Qdrant merges the two searches with RRF ([why, and how it works](
 
 ### Phase 5 · Agent + tools
 
-- [x] Tools: read / write / append / delete a file, list a folder, check a path, run a shell command (`tools/filesystem_tools.py`, `tools/terminal_tools.py`)
+- [x] Tools: read / write / append / delete a file, list a folder, check a path, run a shell command (`tools/filesystem_tools.py`, `tools/terminal_tools.py`): [why and how](tools.md)
 - [ ] Tools still missing: grep, edit part of a file (today `write_file` replaces the whole file)
 - [ ] Let the agent choose a search (semantic / keyword / graph) per question
 - [ ] Guardrails: step limits, ask before editing

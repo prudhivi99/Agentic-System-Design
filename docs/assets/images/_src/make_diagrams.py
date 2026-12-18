@@ -2853,7 +2853,90 @@ def capstone_trim_vs_summary():
     svg(W, H, b, "capstone-trim-vs-summary", CAP, "Three ways to handle a long chat: keep everything (knows the answer but is large and growing), delete old messages (cheap but forgets Q1 was about AuthService), summarize old messages and keep the last few (small and still remembers the gist).")
 
 
+# ---------------------------------------------------------------------------
+# Capstone: tools (why, which, how risky)
+# ---------------------------------------------------------------------------
+def capstone_tools_why():
+    W, H = 1100, 640
+    b = title(W, "Why tools? An LLM can only write text", "It can't look at your files, run anything or change anything. Tools are its eyes and hands.")
+    b += t(260, 140, "WITHOUT tools", size=17, weight=800, anchor="middle", color=BAD)
+    b += t(810, 140, "WITH tools", size=17, weight=800, anchor="middle", color=GOOD)
+    rows = [("How many lines is task_service.py?",
+             ["\"About 150 lines, probably.\"", "a guess: it never saw the file"],
+             "run_in_directory(\"wc -l task_service.py\")", "\"138 lines.\" (checked)"),
+            ("Is there a tests folder?",
+             ["\"Yes, tests/ has unit tests.\"", "made up: it sounds likely"],
+             "file_exists(\"…/tests\")", "\"No: False.\" (checked)"),
+            ("Add a docstring to create_task",
+             ["\"Here is the code, paste it in.\"", "YOU do the work; it may not match"],
+             "read_file → write_file", "The file is changed. (done)")]
+    for i, (q, without, call, res) in enumerate(rows):
+        y = 160 + i * 140
+        b += f'<rect x="30" y="{y}" width="1040" height="30" rx="15" fill="{PINK}" stroke="{INK}" stroke-width="1.3"/>'
+        b += t(550, y + 21, "You: " + q, size=14.5, weight=800, anchor="middle")
+        b += note(30, y + 40, 470, 86, "#FFFFFF", rot=0, tape=False)
+        b += cross(58, y + 70, 0.8) + t(82, y + 76, without[0], size=14, weight=800)
+        b += t(82, y + 102, without[1], size=12.5, color=SOFT, italic=True)
+        b += note(580, y + 40, 490, 86, GREEN, rot=0, tape=False)
+        b += t(600, y + 68, call, size=12.5, font=MONO, weight=700, color="#1D4ED8")
+        b += check(608, y + 98, 0.8) + t(632, y + 104, res, size=14, weight=800)
+        b += arrow(505, y + 83, 575, y + 83, width=2)
+    b += note(30, 585, 1040, 44, YELLOW, rot=0, tape=False)
+    b += t(550, 613, "Without tools the LLM can only TALK about your code. With tools it can CHECK and DO.", size=15, weight=800, anchor="middle")
+    svg(W, H, b, "capstone-tools-why", CAP, "Without tools the LLM guesses how many lines task_service.py has, invents a tests folder and hands you code to paste. With tools it runs wc -l (138 lines), checks the folder exists (False) and reads then writes the file itself.")
+
+
+def capstone_toolbox():
+    W, H = 1100, 600
+    b = title(W, "my_claude's 9 tools, in 3 groups", "Colour = how much damage a wrong call can do. Green: only reads. Orange: changes files. Red: can do anything.")
+    groups = [("🔎 Find", "agent/tools.py", "by meaning, in the index", [("search_codebase(query)", GREEN, "5 chunks most like the question")]),
+              ("📁 Files", "tools/filesystem_tools.py", "exact, current files", [("list_directory(directory)", GREEN, "what's in a folder"), ("file_exists(file_path)", GREEN, "True / False"),
+               ("read_file(file_path)", GREEN, "the whole file, now"), ("write_file(file_path, content)", ORANGE, "REPLACES the whole file"),
+               ("append_file(file_path, content)", ORANGE, "adds at the end"), ("delete_file(file_path)", "#FCA5A5", "gone, no undo")]),
+              ("💻 Terminal", "tools/terminal_tools.py", "any shell command, 30 s max", [("run_command(command)", "#FCA5A5", "pytest, git status, wc -l…"), ("run_in_directory(command, directory)", "#FCA5A5", "same, in a folder")])]
+    xs = [30, 300, 720]
+    ws = [250, 400, 350]
+    for (head, f, sub, tools), x, w in zip(groups, xs, ws):
+        b += note(x, 120, w, 400, "#FFFFFF", rot=0.3 if x == 300 else -0.3)
+        b += t(x + w / 2, 152, head, size=18, weight=800, anchor="middle")
+        b += t(x + w / 2, 174, f, size=11.5, anchor="middle", color=SOFT, font=MONO)
+        b += t(x + w / 2, 194, sub, size=12.5, anchor="middle", color=SOFT, italic=True)
+        for j, (name, col, what) in enumerate(tools):
+            y = 212 + j * 50
+            b += f'<rect x="{x + 15}" y="{y}" width="{w - 30}" height="44" rx="8" fill="{col}" stroke="{INK}" stroke-width="1.2"/>'
+            b += t(x + 27, y + 19, name, size=12, font=MONO, weight=800)
+            b += t(x + 27, y + 36, what, size=11.5, color=SOFT)
+    b += note(30, 535, 1040, 50, YELLOW, rot=0, tape=False)
+    b += t(550, 566, "search_codebase finds WHERE (by meaning). read_file shows WHAT is there now. The terminal CHECKS (runs it).", size=14, weight=800, anchor="middle")
+    svg(W, H, b, "capstone-toolbox", CAP, "my_claude's 9 tools in 3 groups: find (search_codebase), files (list_directory, file_exists, read_file, write_file, append_file, delete_file) and terminal (run_command, run_in_directory), coloured by risk: read-only green, changes files orange, delete and shell commands red.")
+
+
+def capstone_tools_trace():
+    W, H = 1100, 620
+    b = title(W, "One request, several tool calls", "\"Add a docstring to TaskService.create_task.\" The agent loops: think → call a tool → read the result → …")
+    steps = [("1", "search_codebase", '"TaskService create_task"', "→ task_service.py, lines 36–63", GREEN, "find WHERE"),
+             ("2", "read_file", '"task_service.py"', "→ all 138 lines, as they are now", GREEN, "see WHAT is there"),
+             ("3", "write_file", '"task_service.py", <all 138 lines + docstring>', "→ \"Written to task_service.py\"", ORANGE, "CHANGE it"),
+             ("4", "run_in_directory", '"python -m py_compile task_service.py", "."', "→ (no output) = no syntax error", "#FCA5A5", "CHECK it")]
+    for i, (n, tool, args, res, col, why) in enumerate(steps):
+        y = 130 + i * 98
+        b += badge(60, y + 38, n, r=18, fill=ORANGE)
+        b += f'<rect x="95" y="{y}" width="740" height="78" rx="10" fill="{col}" stroke="{INK}" stroke-width="1.4"/>'
+        b += t(112, y + 28, tool + "(" + args + ")", size=13, font=MONO, weight=800)
+        b += t(112, y + 56, res, size=13.5)
+        b += t(870, y + 45, why, size=16, weight=800)
+        if i < 3:
+            b += arrow(60, y + 58, 60, y + 116, width=1.8)
+    b += note(30, 530, 1040, 72, "#FFFFFF", rot=0, tape=False)
+    b += t(550, 558, "Each step is the 8-step tool call again: the LLM ASKS, my_claude RUNS it, the result goes back.", size=14.5, weight=800, anchor="middle")
+    b += t(550, 584, "Step 2 matters: write_file replaces the WHOLE file, so the agent must read it first or it loses code.", size=13.5, anchor="middle", color=BAD)
+    svg(W, H, b, "capstone-tools-trace", CAP, "Adding a docstring takes four tool calls: search_codebase finds task_service.py lines 36 to 63, read_file reads all 138 lines, write_file writes the file back with the docstring, and run_in_directory checks it compiles. write_file replaces the whole file, so reading first matters.")
+
+
 if __name__ == "__main__":
+    capstone_tools_why()
+    capstone_toolbox()
+    capstone_tools_trace()
     capstone_stm_growth()
     capstone_stm_summarize()
     capstone_trim_vs_summary()
