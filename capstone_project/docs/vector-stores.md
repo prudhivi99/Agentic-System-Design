@@ -172,7 +172,7 @@ What this shows:
 Two **factories** read `config.yaml` and return the matching function:
 
 - `context/indexers/factory.py`: `get_indexer()` (build the index) and `get_index_inspector()`
-  (for `/show_semantic_index`)
+  (for `/show_index`)
 - `context/retrievers/factory.py`: `get_retriever()` (used by the `search_codebase` tool)
 
 | `vector_store.provider` | `rag.mode` | Files used | Search |

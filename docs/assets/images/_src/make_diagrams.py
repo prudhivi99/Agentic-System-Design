@@ -2602,7 +2602,159 @@ def project_ideas():
     svg(W, H, b, "project-ideas", "course", "Three agent project ideas. Trading agent: RAG over company reports and news, tools for live prices and a broker MCP server. Wealth advisor: RAG over bank statements, RBI, tax and SEBI rules and mutual fund documents, tools for calculations and reminders. Infra SaaS: RAG over logs and runbooks, tools for cloud, git, docker, Terraform, Prometheus and Grafana.")
 
 
+# ---------------------------------------------------------------------------
+# Capstone: short-term memory (checkpointer + thread_id)
+# ---------------------------------------------------------------------------
+def _msg(x, y, w, kind, text, col, faded=False):
+    op = ' opacity="0.35"' if faded else ""
+    return (f'<g{op}><rect x="{x}" y="{y}" width="{w}" height="34" rx="8" fill="{col}" stroke="{INK}" stroke-width="1.3"/>'
+            + t(x + 10, y + 22, kind, size=11.5, weight=800, font=MONO)
+            + t(x + 118, y + 22, text, size=13) + "</g>")
+
+
+def capstone_memory_followup():
+    W, H = 1100, 600
+    b = title(W, "Why the follow-up question failed", "What the LLM actually SEES on the 2nd /ask: the LLM itself remembers nothing between calls.")
+    cols = [(30, "#FFFFFF", "BEFORE: no checkpointer", BAD), (565, GREEN, "NOW: checkpointer + thread_id", GOOD)]
+    for i, (x, col, head, hc) in enumerate(cols):
+        b += note(x, 120, 505, 400, col, rot=(-0.4, 0.4)[i], tape=False)
+        b += t(x + 252, 152, head, size=17, weight=800, anchor="middle", color=hc)
+        b += t(x + 25, 188, "1st /ask (earlier)", size=12.5, weight=800, color=SOFT)
+        b += _msg(x + 20, 198, 465, "Human", "What does AuthService do?", PINK, faded=not i)
+        b += _msg(x + 20, 238, 465, "AI", "It logs users in and checks tokens…", PURPLE, faded=not i)
+        b += t(x + 25, 300, "2nd /ask (now)", size=12.5, weight=800, color=SOFT)
+        b += _msg(x + 20, 310, 465, "Human", "What are the functions inside it?", PINK)
+        b += f'<rect x="{x + 15}" y="{(305 if not i else 192)}" width="475" height="{(46 if not i else 158)}" rx="10" fill="none" stroke="{ACCENT}" stroke-width="2.6" stroke-dasharray="7 5"/>'
+        b += t(x + 252, 380, "the orange box = everything sent to the LLM", size=12, anchor="middle", color=ACCENT, weight=700)
+        if not i:
+            b += cross(x + 45, 425, 0.8) + t(x + 68, 431, "LLM: \"Inside WHAT? What is 'it'?\"", size=15, weight=800)
+            b += t(x + 68, 458, ["The first question and answer are gone.", "Each /ask started with an empty message list."], size=13, color=SOFT)
+        else:
+            b += check(x + 45, 425, 0.8) + t(x + 68, 431, "LLM: \"it\" = AuthService → searches for it", size=15, weight=800)
+            b += t(x + 68, 458, ["The checkpointer loaded the earlier messages", "of this thread_id from .memory/memory.db."], size=13, color=SOFT)
+    b += note(30, 535, 1040, 50, YELLOW, rot=0, tape=False)
+    b += t(550, 566, "Memory = the app re-sending the earlier messages. The checkpointer does that for you.", size=15, weight=800, anchor="middle")
+    svg(W, H, b, "capstone-memory-followup", CAP, "Before: the second question 'What are the functions inside it?' is sent alone, so the LLM doesn't know what 'it' is. Now: the checkpointer loads the earlier question and answer of the same thread_id, so the LLM sees all three messages and knows 'it' means AuthService.")
+
+
+def capstone_memory_cycle():
+    W, H = 1100, 640
+    b = title(W, "What happens inside one /ask with memory", "You send only the NEW question. The checkpointer adds the old ones, and saves the new ones.")
+    # left: code path
+    b += note(30, 120, 330, 420, YELLOW, rot=0, tape=False)
+    b += t(195, 152, "Your code", size=17, weight=800, anchor="middle")
+    rows = [("main.py", "handle_query(question, session_id)"),
+            ("orchestrator.py", "build_agent()"),
+            ("factory.py", "create_agent(…, checkpointer=…)"),
+            ("orchestrator.py", "agent.invoke(new msg, config)")]
+    for i, (f, c) in enumerate(rows):
+        y = 175 + i * 88
+        b += f'<rect x="50" y="{y}" width="290" height="62" rx="9" fill="#FFFFFF" stroke="{INK}" stroke-width="1.4"/>'
+        b += t(64, y + 24, f, size=12, weight=800, color=SOFT)
+        b += t(64, y + 46, c, size=12.5, font=MONO, weight=700)
+        if i < 3:
+            b += arrow(195, y + 63, 195, y + 86, width=1.8)
+    b += t(195, 530, 'config = {"configurable": {"thread_id": session_id}}', size=10.5, font=MONO, anchor="middle", color=ACCENT, weight=700)
+    # middle: agent with checkpointer, numbered steps
+    b += note(400, 120, 400, 420, BLUE, rot=0, tape=False)
+    b += t(600, 152, "Inside agent.invoke", size=17, weight=800, anchor="middle")
+    steps = [("1", "LOAD", "read this thread_id's messages"),
+             ("2", "ADD", "put the new question at the end"),
+             ("3", "RUN", "LLM ↔ search_codebase (the 8 steps)"),
+             ("4", "SAVE", "write every new message back"),
+             ("5", "RETURN", "messages[-1] = the answer")]
+    for i, (n, v, d) in enumerate(steps):
+        y = 175 + i * 70
+        b += badge(432, y + 22, n, r=15, fill=ORANGE if n in ("1", "4") else "#FFFFFF")
+        b += t(458, y + 19, v, size=14, weight=800)
+        b += t(458, y + 39, d, size=12.5, color=SOFT)
+    b += arrow(345, 470, 405, 470, width=2)
+    # right: db
+    b += note(840, 160, 230, 300, "#FFFFFF", rot=0.6)
+    b += i_db(955, 220, 1.3, fill=GREEN)
+    b += t(955, 275, ".memory/memory.db", size=13, weight=800, anchor="middle", font=MONO)
+    b += t(955, 296, "SQLite file on disk", size=12, anchor="middle", color=SOFT)
+    b += t(955, 330, ["tables:", "checkpoints, writes"], size=12, anchor="middle", font=MONO)
+    b += t(955, 385, ["survives /exit", "and restarts"], size=13, anchor="middle", weight=800, color=GOOD)
+    b += arrow(840, 230, 600 + 190, 197, width=2.2, color=GOOD, dashed=True)
+    b += t(818, 186, "1 load", size=12.5, weight=800, anchor="middle", color=GOOD)
+    b += arrow(790, 397, 840, 380, width=2.2, color=GOOD)
+    b += t(815, 418, "4 save", size=12.5, weight=800, anchor="middle", color=GOOD)
+    b += note(30, 560, 1040, 62, "#FFFFFF", rot=0, tape=False)
+    b += t(550, 586, "build_agent() makes a NEW agent on every /ask, yet memory still works:", size=14.5, weight=800, anchor="middle")
+    b += t(550, 608, "the history lives in the SQLite file, not in the agent object.", size=14, anchor="middle")
+    svg(W, H, b, "capstone-memory-cycle", CAP, "One /ask with memory: main.py calls handle_query with the session id, the agent is created with a checkpointer and invoked with the new message and thread_id; inside, the checkpointer loads the thread's earlier messages from .memory/memory.db, adds the new question, runs the LLM and tool, saves every new message back, and returns the last message.")
+
+
+def capstone_sessions():
+    W, H = 1100, 560
+    b = title(W, "Sessions: one thread_id = one conversation", "memory.db is a cabinet. Each thread_id is a drawer. current_session says which drawer is open.")
+    # cabinet
+    b += note(40, 120, 470, 380, "#FFFFFF", rot=-0.4)
+    b += t(275, 152, ".memory/memory.db", size=16, weight=800, anchor="middle", font=MONO)
+    drawers = [("3f9c…e1", "AuthService questions", "4 msgs", True), ("a71d…02", "billing bug, yesterday", "9 msgs", False), ("c05b…7a", "new, empty", "0 msgs", False)]
+    for i, (tid, what, n, open_) in enumerate(drawers):
+        y = 175 + i * 100
+        col = GREEN if open_ else "#F4EFE6"
+        b += f'<rect x="65" y="{y}" width="420" height="80" rx="10" fill="{col}" stroke="{INK}" stroke-width="{2.6 if open_ else 1.4}"/>'
+        b += f'<rect x="245" y="{y + 8}" width="60" height="8" rx="4" fill="{INK}" opacity="0.5"/>'
+        b += t(85, y + 40, "thread_id = " + tid, size=13.5, weight=800, font=MONO)
+        b += t(85, y + 64, what, size=13, color=SOFT)
+        b += t(470, y + 64, n, size=12.5, anchor="end", weight=700)
+    # pointer file
+    b += note(580, 140, 220, 120, YELLOW, rot=0.8)
+    b += t(690, 175, ".memory/current_session", size=12.5, weight=800, anchor="middle", font=MONO)
+    b += t(690, 205, "3f9c…e1", size=18, weight=800, anchor="middle", font=MONO)
+    b += t(690, 235, "a text file: just the id", size=12, anchor="middle", color=SOFT)
+    b += arrow(578, 205, 490, 215, width=2.4, color=ACCENT)
+    b += t(535, 195, "open", size=12.5, weight=800, anchor="middle", color=ACCENT)
+    # commands
+    cmds = [("start-up", "get_current_session()", "reuse the id in the file, or make a new one"),
+            ("/new_session", "new_session()", "new uuid4 → new empty drawer"),
+            ("/switch <id>", "switch_session(id)", "point the file at another drawer"),
+            ("/session", "", "print the current id")]
+    for i, (c, f, d) in enumerate(cmds):
+        y = 290 + i * 52
+        b += f'<rect x="580" y="{y}" width="490" height="44" rx="9" fill="#FFFFFF" stroke="{INK}" stroke-width="1.3"/>'
+        b += t(594, y + 27, c, size=13.5, weight=800, font=MONO)
+        b += t(720, y + 19, f, size=11.5, font=MONO, color=SOFT)
+        b += t(720, y + 36, d, size=12.5)
+    b += note(40, 510, 1030, 40, "#FFFFFF", rot=0, tape=False)
+    b += t(555, 536, "Same thread_id → same memory (even after a restart).  New thread_id → a fresh, empty chat.", size=14, weight=800, anchor="middle")
+    svg(W, H, b, "capstone-sessions", CAP, "Sessions: memory.db holds one conversation per thread_id, like drawers in a cabinet; the .memory/current_session file holds the id that is in use; start-up reuses it, /new_session makes a new uuid, /switch points to another id, /session prints it.")
+
+
+def capstone_dont_forget():
+    W, H = 1100, 760
+    b = title(W, "Lines that are easy to forget", "Each one is short, and the app still RUNS without most of them. It just quietly behaves wrong.")
+    items = [
+        ("factory.py", "create_agent(…, checkpointer=checkpointer)", "Every /ask starts empty: follow-ups fail", YELLOW),
+        ("orchestrator.py", 'agent.invoke(msgs, {"configurable": {"thread_id": id}})', "ValueError: Checkpointer requires … thread_id", YELLOW),
+        ("orchestrator.py", 'invoke({"messages": [ only the NEW question ]})', "Sending the old ones too → each is stored twice", YELLOW),
+        ("short_term.py", "SqliteSaver(conn), not InMemorySaver()", "We rebuild the agent per /ask: RAM memory is lost", GREEN),
+        ("short_term.py", "sqlite3.connect(…, check_same_thread=False)", "Error when another thread uses the connection", GREEN),
+        ("tools.py", '@tool + the """docstring"""', "The LLM reads it to decide WHEN to call the tool", BLUE),
+        ("factory.py", "system_prompt=SYSTEM_PROMPT", '"always search first, cite files and lines" is lost', BLUE),
+        ("main.py", "load_dotenv(…) before anything else", "No API keys: OpenAI / Qdrant calls fail", PINK),
+        (".gitignore", ".memory/  .chromadb/  .env", "Your chats, index or keys end up on GitHub", PINK),
+    ]
+    b += t(60, 138, "FILE", size=12, weight=800, color=SOFT) + t(205, 138, "THE LINE", size=12, weight=800, color=SOFT) + t(700, 138, "IF YOU FORGET IT…", size=12, weight=800, color=BAD)
+    for i, (f, line, bad, col) in enumerate(items):
+        y = 150 + i * 62
+        b += f'<rect x="40" y="{y}" width="1020" height="52" rx="10" fill="{col}" stroke="{INK}" stroke-width="1.3"/>'
+        b += t(60, y + 32, f, size=12.5, weight=800, color=SOFT)
+        b += f'<rect x="195" y="{y + 9}" width="480" height="34" rx="7" fill="#FFFFFF" stroke="#00000022"/>'
+        b += t(207, y + 31, line, size=12, font=MONO, weight=700)
+        b += warn(705, y + 26, 0.62) + t(722, y + 31, bad, size=13)
+    b += t(550, 735, "yellow = memory wiring · green = the memory store · blue = what the LLM is told · pink = setup and safety", size=12.5, anchor="middle", color=SOFT)
+    svg(W, H, b, "capstone-dont-forget", CAP, "Lines that are easy to forget in my_claude: checkpointer in create_agent, thread_id in the invoke config, sending only the new question, SqliteSaver instead of InMemorySaver, check_same_thread=False, the tool docstring, the system prompt, load_dotenv first, and .memory, .chromadb and .env in .gitignore; each with what goes wrong if it is missing.")
+
+
 if __name__ == "__main__":
+    capstone_memory_followup()
+    capstone_memory_cycle()
+    capstone_sessions()
+    capstone_dont_forget()
     mcp_why()
     mcp_architecture()
     mcp_in_tool_flow()

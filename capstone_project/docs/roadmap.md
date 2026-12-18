@@ -14,7 +14,7 @@ you go.
 - [x] Find source files, skip `.venv`, `.git`, `node_modules`…
 - [x] Chunk code with tree-sitter (whole functions / classes), text with a sliding window
 - [x] Embed with OpenAI and store in ChromaDB with file, name, type and lines
-- [x] `/show_semantic_index` to look inside
+- [x] `/show_index` (was `/show_semantic_index`) to look inside
 - [ ] **Re-index when the code changes** (today, an existing index is reused even if files changed)
 
 📚 Learned in: [modules 01–02](../../modules/README.md), [chunking](../../docs/concepts/01-rag/02-chunking.md), [AST chunking](../../docs/concepts/01-rag/07-chunking-code-with-ast.md)
@@ -60,7 +60,7 @@ per chunk, and Qdrant merges the two searches with RRF ([why, and how it works](
 
 ### Phase 6 · Memory
 
-- [x] Remember the conversation (SQLite checkpointer, one `thread_id` per session; `/new_session`, `/switch`, `/session`)
+- [x] Remember the conversation (SQLite checkpointer, one `thread_id` per session; `/new_session`, `/switch`, `/session`): [how it works](memory.md)
 - [ ] Summarize long chats; remember user preferences across sessions
 
 📚 Learned in: [Context engineering](../../docs/concepts/04-context-engineering/README.md)
@@ -93,7 +93,7 @@ per chunk, and Qdrant merges the two searches with RRF ([why, and how it works](
 | 16 | **Memory grows forever**: every message of a session (questions, tool results with whole chunks, answers) is sent to the LLM on every `/ask` | Long sessions get slower and cost more, and can hit the context-window limit | Phase 6: trim to the last N messages, or summarize old ones ([short-term memory](../../docs/concepts/04-context-engineering/02-short-term-memory.md)) |
 | 17 | `/switch <id>` doesn't check the id exists in `memory.db` | A typo quietly starts an **empty** conversation under the wrong id, and saves it as the current session | Look the id up first (e.g. `checkpointer.get_tuple(...)`); if it's not there, print an error and keep the current session |
 | 18 | `.memory/` (and so the session) is per project folder, made in the folder you run from, like `.chromadb/` | Running from a sub-folder starts a different memory; sessions can't move between projects | Fine for now (each project has its own chat); document it, or resolve the path from the repo root |
-| 19 | The new `main.py` dropped the `Vector store: qdrant / hybrid` start-up line, renamed `/show_semantic_index` to `/show_index`, and the help text no longer lists `/exit` | You can't see which store/mode is running; older docs say `/show_semantic_index` | Put the start-up line back; add `/exit` to the help; update docs that mention `/show_semantic_index` |
+| 19 | The new `main.py` dropped the `Vector store: qdrant / hybrid` start-up line, renamed `/show_semantic_index` to `/show_index`, and the help text no longer lists `/exit` | You can't see which store/mode is running | Put the start-up line back; add `/exit` to the help (the docs now say `/show_index`) |
 
 **Already fixed:**
 

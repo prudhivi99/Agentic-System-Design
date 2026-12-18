@@ -91,8 +91,11 @@ my_claude
 | Command | What it does | Status |
 |---|---|---|
 | `/ask <question>` | Ask about the codebase: the agent searches and answers with file and line references | ✅ |
-| `/show_semantic_index` | Show every chunk in the index (Chroma or Qdrant): file, name, lines, and the first 5 embedding numbers (not shown for hybrid) | ✅ |
-| `/exit` or `/quit` | Quit | ✅ |
+| `/show_index` | Show every chunk in the index (Chroma or Qdrant): file, name, lines, and the first 5 embedding numbers (not shown for hybrid) | ✅ |
+| `/session` | Show the current session id (copy it to come back later) | ✅ |
+| `/new_session` | Start a fresh conversation (empty memory) | ✅ |
+| `/switch <session_id>` | Go back to an earlier conversation | ✅ |
+| `/exit` or `/quit` | Quit. The session is kept: the next start continues it ([memory](memory.md)) | ✅ |
 
 ## 4. The stores
 

@@ -121,9 +121,9 @@ page that explains the term in depth.
 | **Primacy / recency effect** | Information at the start / end of a long prompt is used best. |
 | **Context expansion / selection / compression / pruning / ordering** | The 5 context techniques: add, pick, shrink, remove, arrange. |
 | **Stateless** | Remembers nothing between calls. LLMs are stateless; apps resend the history. |
-| **Thread (session)** | One conversation; short-term memory is kept per thread id. |
+| **Thread (session)** | One conversation; short-term memory is kept per thread id (`{"configurable": {"thread_id": ...}}`). See [my_claude memory](../capstone_project/docs/memory.md). |
 | **Sliding window** | Keep only the last N messages of a chat. |
-| **Checkpointer** | LangGraph's short-term memory: saves each thread's messages (in RAM or a database). |
+| **Checkpointer** | LangGraph's short-term memory: after every step it saves a snapshot (checkpoint) of each thread's messages (in RAM or a database), and loads it on the next call with the same thread id. Passed as `create_agent(..., checkpointer=...)`. See [my_claude memory](../capstone_project/docs/memory.md). |
 | **Store (LangGraph)** | LangGraph's long-term memory storage, shared across threads. |
 | **Episodic / procedural memory** | Memory of past events / of how to do things (skills). |
 | **RAG pipeline** | The fixed sequence of RAG steps: prepare (load, chunk, embed, store) once, then answer (search, top k, prompt, LLM) per question. See [the pipeline](concepts/01-rag/README.md#the-whole-idea-on-one-page-the-rag-pipeline). |

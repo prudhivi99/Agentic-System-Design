@@ -117,6 +117,13 @@ older messages and keeps the latest ones (20 by default) as they are.
 | Long, early details matter | Summary + sliding window |
 | Very long, or questions jump between old topics | RAG over the history |
 
+## In our capstone
+
+my_claude now has exactly this: a **SQLite checkpointer** (persistence, so a restart keeps the
+chat) and one **`thread_id` per session** (`/new_session`, `/switch`, `/session`). The follow-up
+*"What are the functions inside it?"* works because the earlier messages are loaded again.
+Walkthrough with diagrams, and the lines not to forget: [my_claude: short-term memory](../../../capstone_project/docs/memory.md).
+
 ## Common beginner mistakes
 
 | Mistake | Reality |

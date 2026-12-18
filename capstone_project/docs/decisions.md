@@ -28,6 +28,8 @@ change your mind, add a new row instead of deleting the old one; the history is 
 | 19 | Qdrant collection names | One `codebase` collection, one per project, one per project + mode | **`codebase_<folder>_<hash>_<mode>`** | Qdrant is one shared server: projects must not mix, and a hybrid search on a semantic collection crashes |
 | 20 | What the hybrid collection stores | Only the vectors for the chosen `retrieval_mode`, always both | **Always dense + sparse** | `retrieval_mode` (dense / sparse / hybrid) can change without re-indexing |
 | 21 | BM25 IDF | Model only (TF), IDF modifier in Qdrant | **`modifier: IDF` on the sparse vectors** | `Qdrant/bm25` only counts words; without IDF, `self` weighs as much as `AuthError` |
+| 22 | Where chat memory is stored | `InMemorySaver` (RAM), SQLite, Postgres | **`SqliteSaver` on `.memory/memory.db`** | Survives restarts; no server to run; and the agent is rebuilt on every `/ask`, so RAM memory would be lost each time ([memory](memory.md)) |
+| 23 | Which conversation is "this one" | One fixed `thread_id`, a new one per start, one kept in a file | **A `uuid4` session id in `.memory/current_session`**, with `/new_session`, `/switch`, `/session` | A restart continues the chat; you can still start fresh or go back to an old one |
 
 ✍️ TODO: add your own rows as you build phases 2–7 (for example: top k, how to merge results,
 which tools the agent gets, how memory is stored).
