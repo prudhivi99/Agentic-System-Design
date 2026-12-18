@@ -2754,8 +2754,8 @@ def capstone_stm_growth():
     W, H = 1100, 620
     b = title(W, "Why summarize? The history grows with every /ask", "Tokens the LLM receives at the start of each question (measured: 8 questions, each with one search).")
     series = [("no summary", [7, 2547, 5087, 7627, 10167, 12707, 15247, 17787], BAD),
-              ("keep 20 (your config)", [7, 2547, 5087, 7627, 10167, 12817, 12817, 12817], "#F59E0B"),
-              ("keep 6", [7, 2547, 2958, 2958, 2958, 2958, 2958, 2958], GOOD)]
+              ("keep 20 (first config)", [7, 2547, 5087, 7627, 10167, 12817, 12817, 12817], "#F59E0B"),
+              ("keep 6 (now)", [7, 2547, 2958, 2958, 2958, 2958, 2958, 2958], GOOD)]
     x0, y0, cw, ch = 110, 520, 700, 360  # chart origin (bottom-left), size
     top = 20000
     for v in range(0, top + 1, 5000):
@@ -2785,7 +2785,7 @@ def capstone_stm_growth():
     b += t(850, 340, "tokens: 4 messages, mostly", size=13.5, weight=800)
     b += t(850, 360, "the 5 code chunks.", size=13.5, weight=800)
     b += t(850, 395, ["No summary: Q8 sends 7×", "as much as Q2, and it never", "stops growing (gpt-4o's limit", "is 128k tokens: ~50 questions)."], size=12.5, color=SOFT)
-    b += t(850, 480, ["keep 20: flat only from Q6,", "at ~12,800, 3× the 4,000 you set."], size=12.5, color=SOFT)
+    b += t(850, 480, ["keep 20: flat only from Q6,", "at ~12,800, 3× the 4,000 set."], size=12.5, color=SOFT)
     svg(W, H, b, "capstone-stm-growth", CAP, "Tokens sent at the start of each question over 8 questions: without summary it grows by about 2,540 per question to 17,787; with keep_last_messages 20 it grows until question 6 and stays at about 12,800; with keep_last_messages 6 it stays at about 2,960 from question 3. The trigger is 4,000 tokens.")
 
 
