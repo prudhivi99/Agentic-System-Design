@@ -58,7 +58,7 @@ uv run my_claude
 ```
 
 No Qdrant yet? Set `vector_store.provider: chroma` in `my_claude/config.yaml`.
-Then try `/ask What does this project do?`, `/show_semantic_index` to see the indexed chunks, or `/exit` to quit. Want to watch it run line by line? [Debug it with breakpoints](docs/code-walkthrough.md#debug-it-step-through-with-breakpoints). Running it from
+Then try `/ask What does this project do?`, `/show_index` to see the indexed chunks, or `/exit` to quit. Ask a follow-up (`/ask What are the functions inside it?`): it remembers the conversation ([how](docs/memory.md)); `/new_session` starts a fresh one. Want to watch it run line by line? [Debug it with breakpoints](docs/code-walkthrough.md#debug-it-step-through-with-breakpoints). Running it from
 other projects, Docker, Neo4j Aura and more: [Setup and running](docs/setup.md).
 
 ## Folder map
@@ -71,6 +71,7 @@ capstone_project/
 │   ├── architecture.md     ← every component, the start-up and /ask flows
 │   ├── setup.md            ← install, run (here or from any project), stores, settings
 │   ├── vector-stores.md    ← ChromaDB vs. Qdrant, semantic vs. hybrid
+│   ├── memory.md           ← short-term memory: checkpointer, thread_id, sessions
 │   ├── roadmap.md          ← 7 build phases + known issues
 │   └── decisions.md        ← why each tool was chosen
 ├── pyproject.toml, uv.lock ← its own uv project (Python 3.12)
@@ -112,7 +113,7 @@ capstone_project/
 | 03 / 04 – Lexical, hybrid | Qdrant: BM25 sparse vectors + dense, merged with RRF ([vector stores](docs/vector-stores.md)) | 3 | ✅ |
 | 05 – Graph RAG | Neo4j code graph: calls, imports | 4 | ⚪ |
 | Agentic AI | `/ask` is an agent with a search tool ✅; more tools (read, grep, edit, run tests) to come | 2, 5 | 🟡 |
-| Context engineering | Chat memory, summaries | 6 | ⚪ |
+| Context engineering | Chat memory: SQLite checkpointer + sessions ✅ ([memory](docs/memory.md)); summaries to come | 6 | 🟡 |
 | RAG evals, LLMOps | Golden dataset, metrics, tracing | 7 | ⚪ |
 
 ## Problem statement
