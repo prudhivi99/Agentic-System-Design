@@ -52,7 +52,8 @@ per chunk, and Qdrant merges the two searches with RRF ([why, and how it works](
 
 ### Phase 5 · Agent + tools
 
-- [ ] Tools: read a file, grep, list files, edit a file, run tests
+- [x] Tools: read / write / append / delete a file, list a folder, check a path, run a shell command (`tools/filesystem_tools.py`, `tools/terminal_tools.py`)
+- [ ] Tools still missing: grep, edit part of a file (today `write_file` replaces the whole file)
 - [ ] Let the agent choose a search (semantic / keyword / graph) per question
 - [ ] Guardrails: step limits, ask before editing
 
@@ -96,6 +97,10 @@ per chunk, and Qdrant merges the two searches with RRF ([why, and how it works](
 | 19 | The new `main.py` dropped the `Vector store: qdrant / hybrid` start-up line, renamed `/show_semantic_index` to `/show_index`, and the help text no longer lists `/exit` | You can't see which store/mode is running | Put the start-up line back; add `/exit` to the help (the docs now say `/show_index`) |
 | 20 | `get_session_history()` in `memory/short_term.py` isn't called anywhere yet, and it labels every message that isn't `human` as `"assistant"` (so tool results with whole code chunks look like answers) | Dead code today; wrong roles if it's used later (e.g. a `/history` command) | Skip `tool` messages (or label them `"tool"`), and wire it in when a history command is added |
 | 21 | The summary is written by the same model as the answers (`gpt-4o`), one extra LLM call each time it runs | Higher cost per summary than needed | Give `SummarizationMiddleware` a cheaper model, e.g. `gpt-4o-mini` (a `summary_model` setting in `config.yaml`) |
+| 22 | **The agent can delete files, overwrite files and run any shell command without asking you.** `delete_file`, `write_file` and `run_command` run as soon as the LLM decides to | One wrong guess (or a prompt injection hidden in a file it reads) can delete or overwrite real work | Phase 5 guardrail: ask before any write, delete or command (LangChain's `HumanInTheLoopMiddleware`), at least for `delete_file`, `write_file`, `run_command`, `run_in_directory` |
+| 23 | The command blocklist is easy to get around: it matches exact text. Checked: `rm -rf /` is blocked, but `rm -rf ~`, `rm -fr /`, `rm  -rf /` (two spaces), `git reset --hard` and `curl … \| sh` are not | Gives a false feeling of safety | Don't rely on a blocklist: ask before running commands (issue 22), or allow only a short list of safe commands (`ls`, `cat`, `pytest`, `git status`…) |
+| 24 | File tools accept any path on the computer, not only the project folder | The agent can read secrets (`~/.ssh`, other projects' `.env`) or write outside the project | Resolve the path and refuse anything outside the folder `my_claude` was started in |
+| 25 | The system prompt only talks about `search_codebase`; it doesn't say when to use the other 8 tools, or to be careful with them | The model picks tools only from their one-line docstrings | Add a short tool guide to `SYSTEM_PROMPT` (read before you edit, never delete unless asked, show the command before running it) |
 
 **Already fixed:**
 
@@ -112,4 +117,5 @@ per chunk, and Qdrant merges the two searches with RRF ([why, and how it works](
 | Short-term memory code imported `educosys_claude` (course name), and `langgraph-checkpoint-sqlite` wasn't installed | Imports → `my_claude`; `uv add langgraph-checkpoint-sqlite`; `.memory/` added to `.gitignore` |
 | **Memory grew forever** (every message sent on every `/ask`) | `SummarizationMiddleware`: old messages become one summary message (see issue 16 for its settings) |
 | Summarization code imported `educosys_claude` | Imports → `my_claude` |
+| Tools code imported `educosys_claude`, and the new `agent/factory.py` dropped the summarization middleware | Imports → `my_claude`; `middleware=[get_summarization_middleware()]` put back |
 | `.env.example` had no `QDRANT_URL` / `QDRANT_API_KEY`; a `config.yaml` comment said Chroma names get the Qdrant suffix | Added the keys; comment corrected |
