@@ -61,7 +61,8 @@ per chunk, and Qdrant merges the two searches with RRF ([why, and how it works](
 ### Phase 6 · Memory
 
 - [x] Remember the conversation (SQLite checkpointer, one `thread_id` per session; `/new_session`, `/switch`, `/session`): [how it works](memory.md)
-- [ ] Summarize long chats; remember user preferences across sessions
+- [x] Summarize long chats (`SummarizationMiddleware` in `memory/short_term.py`, settings in `config.yaml`)
+- [ ] Remember user preferences across sessions (long-term memory)
 
 📚 Learned in: [Context engineering](../../docs/concepts/04-context-engineering/README.md)
 
@@ -90,10 +91,12 @@ per chunk, and Qdrant merges the two searches with RRF ([why, and how it works](
 | 13 | `show_index()` in the Qdrant indexers reads at most 1,000 points (`scroll(limit=1000)`) | Big repos look cut off in `/show_semantic_index` | Loop with the `next_page_offset` that `scroll()` returns |
 | 14 | Old Qdrant collections are never deleted (one per project folder + mode) | The free cloud tier fills up over time | A `/drop_index` command, or delete them in the Qdrant dashboard |
 | 15 | The first hybrid run downloads `Qdrant/bm25` from HuggingFace | Fails offline or behind a strict firewall | Run once with internet; the model is cached after that |
-| 16 | **Memory grows forever**: every message of a session (questions, tool results with whole chunks, answers) is sent to the LLM on every `/ask` | Long sessions get slower and cost more, and can hit the context-window limit | Phase 6: trim to the last N messages, or summarize old ones ([short-term memory](../../docs/concepts/04-context-engineering/02-short-term-memory.md)) |
+| 16 | **Summarization almost never runs with the current settings**: `summarize_at_tokens: 4000` but `keep_last_messages: 20`. It can only summarize messages *older* than the last 20, and each question adds ~4 messages (question, tool call, tool result, answer), so nothing is summarized until about the 6th question, when the history is already ~14,000 tokens. Measured: 5 questions → 18 messages, ~11,800 tokens, no summary. With `keep_last_messages: 6` the summary starts at question 2 and history stays ~2,900 tokens | The token limit you set isn't the one you get; cost and context still grow | Make `keep` small next to the trigger: `keep_last_messages: 6`, or keep by tokens, e.g. `keep=("tokens", 2000)` |
 | 17 | `/switch <id>` doesn't check the id exists in `memory.db` | A typo quietly starts an **empty** conversation under the wrong id, and saves it as the current session | Look the id up first (e.g. `checkpointer.get_tuple(...)`); if it's not there, print an error and keep the current session |
 | 18 | `.memory/` (and so the session) is per project folder, made in the folder you run from, like `.chromadb/` | Running from a sub-folder starts a different memory; sessions can't move between projects | Fine for now (each project has its own chat); document it, or resolve the path from the repo root |
 | 19 | The new `main.py` dropped the `Vector store: qdrant / hybrid` start-up line, renamed `/show_semantic_index` to `/show_index`, and the help text no longer lists `/exit` | You can't see which store/mode is running | Put the start-up line back; add `/exit` to the help (the docs now say `/show_index`) |
+| 20 | `get_session_history()` in `memory/short_term.py` isn't called anywhere yet, and it labels every message that isn't `human` as `"assistant"` (so tool results with whole code chunks look like answers) | Dead code today; wrong roles if it's used later (e.g. a `/history` command) | Skip `tool` messages (or label them `"tool"`), and wire it in when a history command is added |
+| 21 | The summary is written by the same model as the answers (`gpt-4o`), one extra LLM call each time it runs | Higher cost per summary than needed | Give `SummarizationMiddleware` a cheaper model, e.g. `gpt-4o-mini` (a `summary_model` setting in `config.yaml`) |
 
 **Already fixed:**
 
@@ -107,4 +110,6 @@ per chunk, and Qdrant merges the two searches with RRF ([why, and how it works](
 | Hybrid collection created without the IDF modifier: BM25 without the "rare words count more" half | `sparse_vector_params={"modifier": models.Modifier.IDF}` |
 | **No memory between questions** (was issue 8): each `/ask` started an empty message list | SQLite checkpointer (`memory/short_term.py`) + one `thread_id` per session (`memory/session.py`) |
 | Short-term memory code imported `educosys_claude` (course name), and `langgraph-checkpoint-sqlite` wasn't installed | Imports → `my_claude`; `uv add langgraph-checkpoint-sqlite`; `.memory/` added to `.gitignore` |
+| **Memory grew forever** (every message sent on every `/ask`) | `SummarizationMiddleware`: old messages become one summary message (see issue 16 for its settings) |
+| Summarization code imported `educosys_claude` | Imports → `my_claude` |
 | `.env.example` had no `QDRANT_URL` / `QDRANT_API_KEY`; a `config.yaml` comment said Chroma names get the Qdrant suffix | Added the keys; comment corrected |
