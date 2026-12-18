@@ -1,8 +1,9 @@
 # Settings that are NOT secret. Secrets (API keys, passwords) stay in ../.env.
 memory:
   db_path: .memory/memory.db
-  summarize_at_tokens: 4000
-  keep_last_messages: 20
+  summarize_at_tokens: 4000   # over this, older messages become one summary
+  keep_last_messages: 6      # newest messages kept word for word; keep it well below the trigger
+                             # (20 kept ~12,800 tokens: see docs/memory.md, section 5)
 
 
 embeddings:

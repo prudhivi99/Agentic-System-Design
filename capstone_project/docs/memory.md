@@ -112,7 +112,7 @@ Both files live in `.memory/`, in the folder you run my_claude from (`config.yam
 | `agent/orchestrator.py` | Tells the agent **which** conversation | `{"configurable": {"thread_id": thread_id}}` |
 | `main.py` | Holds the `session_id`, handles `/new_session`, `/switch`, `/session` | `handle_query(question, session_id)` |
 | `memory/short_term.py` | Builds the summarizer (see section 5) | `SummarizationMiddleware(model=..., trigger=..., keep=...)` |
-| `config.yaml` | The two summary settings | `summarize_at_tokens: 4000`, `keep_last_messages: 20` |
+| `config.yaml` | The two summary settings | `summarize_at_tokens: 4000`, `keep_last_messages: 6` |
 
 ### We tested it
 
@@ -201,7 +201,7 @@ forgets things you still refer to:
 > 📝 **Analogy:** meeting notes. You don't replay the 2-hour recording before every meeting;
 > you read one page of notes on what was decided, and you still have the last few minutes fresh.
 
-#### ⚠️ Your settings: `keep_last_messages: 20` is too big for a 4,000 trigger
+#### ⚠️ Why `keep_last_messages` is 6, not 20 (it was 20 at first)
 
 `keep` and `trigger` work together. The middleware can only summarize messages **older than
 the newest 20**. Each question adds 4 messages, so until there are more than 20 messages
@@ -213,14 +213,14 @@ it runs an extra summary call on **every** LLM call.
 | Setting | Summary starts at | History stays around | Summary calls (8 questions) |
 |---|---|---|---|
 | no summary | never | grows: ~17,800 at Q8 | 0 |
-| `keep_last_messages: 20` (now) | Q6 | ~12,800 tokens | 6 |
-| `keep_last_messages: 6` | Q2 | ~3,000 tokens | 13 |
+| `keep_last_messages: 20` (first version) | Q6 | ~12,800 tokens | 6 |
+| `keep_last_messages: 6` (**now**) | Q2 | ~3,000 tokens | 13 |
 | `keep=("tokens", 2000)` | Q2 | ~2,700 tokens | (keeps by size, not count) |
 
 **Rule of thumb:** what you keep must be clearly **smaller** than the trigger. `keep 6` keeps the
-last question and answer (with its tool call) and summarizes the rest. This is roadmap
-[issue 16](roadmap.md#known-issues). A cheaper model for the summary (e.g. `gpt-4o-mini`) is
-issue 21.
+last question and answer (with its tool call) and summarizes the rest. The price: more summary
+calls (13 in 8 questions, about one or two per question), each a small extra LLM call. A cheaper
+model for the summary (e.g. `gpt-4o-mini`) would cut that cost: roadmap [issue 21](roadmap.md#known-issues).
 
 ## Don't forget these lines
 
