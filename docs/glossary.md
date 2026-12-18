@@ -68,7 +68,7 @@ page that explains the term in depth.
 | **Query routing** | Choosing which search or data source to use for each question, often done by the LLM (agentic RAG). |
 | **Graph RAG** | Retrieval over a knowledge graph (entities and their relationships) instead of text chunks. |
 | **EnsembleRetriever** | LangChain's retriever that runs several retrievers and merges their results with weighted RRF (module 04). |
-| **Middleware (agent)** | Code that runs around each LLM or tool call, e.g. to limit how many calls an agent may make (module 04's guardrails). |
+| **Middleware (agent)** | Code that runs around each LLM or tool call, e.g. to limit how many calls an agent may make (module 04's guardrails) or to summarize old messages before each LLM call (my_claude). Passed as `create_agent(..., middleware=[...])`. |
 | **Data ingestion** | The "prepare" half of RAG: load, chunk, embed and store documents before any question is asked. |
 | **Agentic chunking** | An LLM decides where each chunk starts and ends. |
 | **Query transformation** | Changing the question before searching: rewriting, multi-query, HyDE. |
@@ -136,3 +136,4 @@ page that explains the term in depth.
 | **JSON-RPC** | A simple format for "call this method with these arguments" messages in JSON; MCP uses it (`tools/list`, `tools/call`). See [MCP](concepts/02-agentic-ai/05-mcp.md). |
 | **Transport (MCP)** | The "wire" between an MCP client and server: **stdio** (a local program, talking through standard input/output) or **Streamable HTTP** (a server at a URL). See [MCP](concepts/02-agentic-ai/05-mcp.md). |
 | **Skill** | A packaged set of instructions (and maybe scripts) that teaches an agent how to do a kind of task. Know-how, where MCP gives abilities. See [MCP vs. skills](concepts/02-agentic-ai/05-mcp.md#mcp-vs-skills-a-quick-note). |
+| **Summarization (memory)** | Replacing old chat messages with one short summary so the history stays small but keeps the gist. See [my_claude memory § 5](../capstone_project/docs/memory.md#5-summarizing-long-chats-why-summarizationmiddleware). |
