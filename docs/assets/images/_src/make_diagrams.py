@@ -2750,7 +2750,113 @@ def capstone_dont_forget():
     svg(W, H, b, "capstone-dont-forget", CAP, "Lines that are easy to forget in my_claude: checkpointer in create_agent, thread_id in the invoke config, sending only the new question, SqliteSaver instead of InMemorySaver, check_same_thread=False, the tool docstring, the system prompt, load_dotenv first, and .memory, .chromadb and .env in .gitignore; each with what goes wrong if it is missing.")
 
 
+def capstone_stm_growth():
+    W, H = 1100, 620
+    b = title(W, "Why summarize? The history grows with every /ask", "Tokens the LLM receives at the start of each question (measured: 8 questions, each with one search).")
+    series = [("no summary", [7, 2547, 5087, 7627, 10167, 12707, 15247, 17787], BAD),
+              ("keep 20 (your config)", [7, 2547, 5087, 7627, 10167, 12817, 12817, 12817], "#F59E0B"),
+              ("keep 6", [7, 2547, 2958, 2958, 2958, 2958, 2958, 2958], GOOD)]
+    x0, y0, cw, ch = 110, 520, 700, 360  # chart origin (bottom-left), size
+    top = 20000
+    for v in range(0, top + 1, 5000):
+        y = y0 - v / top * ch
+        b += f'<line x1="{x0}" y1="{y}" x2="{x0 + cw}" y2="{y}" stroke="#E7DFD0" stroke-width="1"/>'
+        b += t(x0 - 10, y + 4, f"{v:,}", size=12, anchor="end", color=SOFT)
+    b += t(40, 145, "tokens", size=12.5, weight=800, color=SOFT)
+    ty = y0 - 4000 / top * ch
+    b += f'<line x1="{x0}" y1="{ty}" x2="{x0 + cw}" y2="{ty}" stroke="{ACCENT}" stroke-width="2" stroke-dasharray="7 5"/>'
+    b += t(x0 + 8, ty - 7, "summarize_at_tokens: 4,000", size=12, weight=800, color=ACCENT)
+    gw = cw / 8
+    for q in range(8):
+        gx = x0 + q * gw + 12
+        for k, (_, vals, col) in enumerate(series):
+            h = vals[q] / top * ch
+            b += f'<rect x="{gx + k * 22}" y="{y0 - h:.1f}" width="20" height="{h:.1f}" fill="{col}" stroke="{INK}" stroke-width="0.8"/>'
+        b += t(gx + 33, y0 + 22, f"Q{q + 1}", size=13, weight=800, anchor="middle")
+    b += t(x0 + cw / 2, y0 + 48, "question number in one session", size=12.5, anchor="middle", color=SOFT)
+    # legend + notes
+    lx = 840
+    for k, (name, vals, col) in enumerate(series):
+        y = 170 + k * 34
+        b += f'<rect x="{lx}" y="{y - 13}" width="18" height="18" fill="{col}" stroke="{INK}" stroke-width="0.8"/>'
+        b += t(lx + 26, y + 1, name, size=12.5, weight=700)
+    b += note(835, 290, 245, 240, "#FFFFFF", rot=0.5)
+    b += t(850, 320, "Each question adds ~2,540", size=13.5, weight=800)
+    b += t(850, 340, "tokens: 4 messages, mostly", size=13.5, weight=800)
+    b += t(850, 360, "the 5 code chunks.", size=13.5, weight=800)
+    b += t(850, 395, ["No summary: Q8 sends 7×", "as much as Q2, and it never", "stops growing (gpt-4o's limit", "is 128k tokens: ~50 questions)."], size=12.5, color=SOFT)
+    b += t(850, 480, ["keep 20: flat only from Q6,", "at ~12,800, 3× the 4,000 you set."], size=12.5, color=SOFT)
+    svg(W, H, b, "capstone-stm-growth", CAP, "Tokens sent at the start of each question over 8 questions: without summary it grows by about 2,540 per question to 17,787; with keep_last_messages 20 it grows until question 6 and stays at about 12,800; with keep_last_messages 6 it stays at about 2,960 from question 3. The trigger is 4,000 tokens.")
+
+
+def capstone_stm_summarize():
+    W, H = 1100, 690
+    b = title(W, "What SummarizationMiddleware does, before each LLM call", "Old messages are squeezed into one summary. The newest ones are kept word for word.")
+    # before
+    b += t(40, 140, "BEFORE (12 messages, ~7,600 tokens)", size=14, weight=800, color=SOFT)
+    OLD = 5  # keep=6 would cut at message 7 (a Tool result), so the cut moves up to its AI call
+    msgs = [("Human", "What does AuthService do?", PINK), ("AI", "call search_codebase", PURPLE), ("Tool", "5 chunks · 2,200 tokens", GREEN), ("AI", "It logs users in…", PURPLE),
+            ("Human", "Functions inside it?", PINK), ("AI", "call search_codebase", PURPLE), ("Tool", "5 chunks · 2,200 tokens", GREEN), ("AI", "login, logout, …", PURPLE),
+            ("Human", "How is a task limit set?", PINK), ("AI", "call search_codebase", PURPLE), ("Tool", "5 chunks · 2,200 tokens", GREEN), ("AI", "PlanTier.max_tasks…", PURPLE)]
+    for i, (k, txt, col) in enumerate(msgs):
+        y = 152 + i * 34 + (26 if i >= OLD else 0)
+        old = i < OLD
+        b += f'<rect x="40" y="{y}" width="330" height="28" rx="7" fill="{col}" stroke="{INK}" stroke-width="1.1" opacity="{1 if not old else 0.55}"/>'
+        b += t(50, y + 19, k, size=11, weight=800, font=MONO)
+        b += t(105, y + 19, txt, size=12.5)
+    b += f'<rect x="32" y="146" width="346" height="176" rx="10" fill="none" stroke="{ACCENT}" stroke-width="2.4" stroke-dasharray="7 5"/>'
+    b += t(205, 339, "↑ older 5: will be summarized", size=12, weight=800, anchor="middle", color=ACCENT)
+    b += t(205, 594, ["↑ newest 7 kept (6 asked + 1, so the", "tool call stays with its result)"], size=12, weight=800, anchor="middle", color=GOOD)
+    # steps
+    b += note(420, 130, 300, 440, YELLOW, rot=0, tape=False)
+    b += t(570, 162, "Steps (every LLM call)", size=16, weight=800, anchor="middle")
+    steps = [("1", "Count the tokens", "~7,600"), ("2", "Over the trigger?", "> 4,000 → yes"), ("3", "Cut: old | newest N", "never split a tool call"),
+             ("4", "Small LLM call", "writes the summary"), ("5", "Replace old with it", "saved in memory.db")]
+    for i, (n, a, c) in enumerate(steps):
+        y = 192 + i * 74
+        b += badge(450, y + 18, n, r=15, fill=ORANGE if n == "4" else "#FFFFFF")
+        b += t(476, y + 15, a, size=14, weight=800)
+        b += t(476, y + 36, c, size=12.5, color=SOFT)
+    b += arrow(380, 330, 416, 330, width=2.2)
+    b += arrow(724, 330, 760, 330, width=2.2)
+    # after
+    b += t(765, 140, "AFTER (8 messages, ~5,500 tokens)", size=14, weight=800, color=SOFT)
+    b += f'<rect x="765" y="152" width="310" height="96" rx="9" fill="{BLUE}" stroke="{INK}" stroke-width="1.6"/>'
+    b += t(777, 172, "Human (summary)", size=11, weight=800, font=MONO)
+    b += t(777, 194, ["\"User asked what AuthService does", "(login, tokens) and its functions:", "login, logout, get_current_user.\""], size=12, italic=True)
+    for i, (k, txt, col) in enumerate(msgs[OLD:]):
+        y = 262 + i * 34
+        b += f'<rect x="765" y="{y}" width="310" height="28" rx="7" fill="{col}" stroke="{INK}" stroke-width="1.1"/>'
+        b += t(775, y + 19, k, size=11, weight=800, font=MONO)
+        b += t(830, y + 19, txt, size=12.5)
+    b += t(920, 520, ["the summary: a few hundred tokens", "instead of a 2,200-token chunk"], size=12, anchor="middle", color=SOFT)
+    b += note(40, 632, 1030, 38, "#FFFFFF", rot=0, tape=False)
+    b += t(555, 657, "\"it\" = AuthService is still known (from the summary), but the oldest 2,200-token chunk is gone.", size=14, weight=800, anchor="middle")
+    svg(W, H, b, "capstone-stm-summarize", CAP, "Summarization: before each LLM call the middleware counts tokens; if over 4,000 it cuts the history into old and newest messages without splitting a tool call from its result, asks an LLM to summarize the old part, and replaces it with one summary message, which is saved in memory.db. 12 messages become 8: 5 old ones are summarized and 7 kept, because keeping 6 would split a tool call from its result.")
+
+
+def capstone_trim_vs_summary():
+    W, H = 1100, 470
+    b = title(W, "Why summarize, not just delete old messages?", "Q1 was about AuthService. Six questions later you ask: \"Go back to the first service. Does it log failed logins?\"")
+    cols = [(30, "#FFFFFF", "Keep everything", BAD, "Knows the answer", ["but sends ~18,000 tokens", "every call, growing forever"], "warn"),
+            (385, "#FFFFFF", "Delete old (keep last N)", BAD, "\"Which first service?\"", ["Q1 was deleted: the agent", "forgot it ever happened"], "cross"),
+            (740, GREEN, "Summarize old + keep last N", GOOD, "\"AuthService: let me check\"", ["the summary still says", "Q1 was about AuthService"], "check")]
+    for x, col, head, hc, res, why, ic in cols:
+        b += note(x, 125, 330, 260, col, rot=0, tape=False)
+        b += t(x + 165, 160, head, size=16, weight=800, anchor="middle")
+        mark = {"warn": warn, "cross": cross, "check": check}[ic]
+        b += mark(x + 40, 215, 0.9) + t(x + 65, 221, res, size=14.5, weight=800)
+        b += t(x + 30, 270, why, size=13.5, color=SOFT)
+        b += t(x + 30, 345, {"warn": "cost, speed, 128k limit", "cross": "cheap, but forgetful", "check": "small AND remembers the gist"}[ic], size=13, weight=800, color=hc if ic != "warn" else "#B45309")
+    b += note(30, 400, 1040, 50, YELLOW, rot=0, tape=False)
+    b += t(550, 431, "A summary is like meeting notes: you don't keep the recording, but you keep what was decided.", size=14.5, weight=800, anchor="middle")
+    svg(W, H, b, "capstone-trim-vs-summary", CAP, "Three ways to handle a long chat: keep everything (knows the answer but is large and growing), delete old messages (cheap but forgets Q1 was about AuthService), summarize old messages and keep the last few (small and still remembers the gist).")
+
+
 if __name__ == "__main__":
+    capstone_stm_growth()
+    capstone_stm_summarize()
+    capstone_trim_vs_summary()
     capstone_memory_followup()
     capstone_memory_cycle()
     capstone_sessions()

@@ -30,6 +30,7 @@ change your mind, add a new row instead of deleting the old one; the history is 
 | 21 | BM25 IDF | Model only (TF), IDF modifier in Qdrant | **`modifier: IDF` on the sparse vectors** | `Qdrant/bm25` only counts words; without IDF, `self` weighs as much as `AuthError` |
 | 22 | Where chat memory is stored | `InMemorySaver` (RAM), SQLite, Postgres | **`SqliteSaver` on `.memory/memory.db`** | Survives restarts; no server to run; and the agent is rebuilt on every `/ask`, so RAM memory would be lost each time ([memory](memory.md)) |
 | 23 | Which conversation is "this one" | One fixed `thread_id`, a new one per start, one kept in a file | **A `uuid4` session id in `.memory/current_session`**, with `/new_session`, `/switch`, `/session` | A restart continues the chat; you can still start fresh or go back to an old one |
+| 24 | Long chats | Keep everything, delete old messages (sliding window), summarize old ones | **`SummarizationMiddleware`: over 4,000 tokens, old messages → one summary** | Keeps cost and size down but still remembers what the chat was about; tool results are big (5 chunks), so history grows ~2,540 tokens per question ([why](memory.md#5-summarizing-long-chats-why-summarizationmiddleware)) |
 
 ✍️ TODO: add your own rows as you build phases 2–7 (for example: top k, how to merge results,
 which tools the agent gets, how memory is stored).
