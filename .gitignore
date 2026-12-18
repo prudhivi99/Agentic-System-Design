@@ -51,3 +51,6 @@ yarn-error.log
 
 # Vector store data made by my_claude /index (in whatever folder it runs). Rebuild with /index.
 .chromadb/
+
+# Conversation memory made by my_claude (SQLite + current session id), in whatever folder it runs.
+.memory/

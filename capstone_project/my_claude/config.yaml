@@ -1,4 +1,7 @@
 # Settings that are NOT secret. Secrets (API keys, passwords) stay in ../.env.
+memory:
+ db_path: .memory/memory.db
+
 embeddings:
   provider: openai
   model: text-embedding-3-small

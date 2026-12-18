@@ -60,7 +60,7 @@ per chunk, and Qdrant merges the two searches with RRF ([why, and how it works](
 
 ### Phase 6 · Memory
 
-- [ ] Remember the conversation (checkpointer, thread id)
+- [x] Remember the conversation (SQLite checkpointer, one `thread_id` per session; `/new_session`, `/switch`, `/session`)
 - [ ] Summarize long chats; remember user preferences across sessions
 
 📚 Learned in: [Context engineering](../../docs/concepts/04-context-engineering/README.md)
@@ -83,15 +83,17 @@ per chunk, and Qdrant merges the two searches with RRF ([why, and how it works](
 | 5 | `.env.example` has `LANGSMITH_TRACING=true` with an empty key | Failed tracing calls | Default to `false` until the key is set |
 | 6 | `tree-sitter-languages` is no longer maintained (needs Python 3.12 and `tree-sitter<0.22`, shows a `FutureWarning`) | Upgrades will get harder | Later: switch to `tree-sitter-language-pack` |
 | 7 | Small clean-ups: unused imports (`Language`, `Parser`, `get_language` in `code_parser.py`; `ChatPromptTemplate`, `MessagesPlaceholder` in `agent/factory.py`), `get_embedder()` built twice, mixed 1/2/3/4-space indentation | Readability | Tidy when touching those files |
-| 8 | **No memory between questions**: each `/ask` starts a new message list | Follow-ups ("and the other one?") don't work | Phase 6: a checkpointer with a `thread_id` ([short-term memory](../../docs/concepts/04-context-engineering/02-short-term-memory.md)) |
-| 9 | A new agent, LLM client, database client and embedder (and, for hybrid, the BM25 model) are built on **every** question | A little slower per question | Build once in `initialize()` and reuse |
+| 9 | A new agent, LLM client, database client and embedder (and, for hybrid, the BM25 model) are built on **every** question. Since short-term memory, this also opens a **new SQLite connection** to `.memory/memory.db` on every `/ask` and never closes it | A little slower per question; open connections pile up in a long session | Build the agent (and its checkpointer) once in `initialize()` and reuse it |
 | 10 | No limits on the agent loop | It could keep searching on a hard question | Add `ModelCallLimitMiddleware` / `ToolCallLimitMiddleware`, as in [module 04](../../modules/04-hybridrag/README.md) |
 | 11 | Each search returns 5 **whole** chunks; big classes make it large (~8,700 characters in our test, more with several searches) | Tokens and cost per question | Smaller chunks (issue 3), or trim long chunks in the tool |
-
 | 12 | The `distance` field means three different things: cosine distance in Chroma (lower = better), similarity in Qdrant dense (higher = better), an RRF score in hybrid | Easy to misread in logs; can't set one "good enough" cut-off | Rename it `score` and note per store which way is better; compare ranks, not scores |
 | 13 | `show_index()` in the Qdrant indexers reads at most 1,000 points (`scroll(limit=1000)`) | Big repos look cut off in `/show_semantic_index` | Loop with the `next_page_offset` that `scroll()` returns |
 | 14 | Old Qdrant collections are never deleted (one per project folder + mode) | The free cloud tier fills up over time | A `/drop_index` command, or delete them in the Qdrant dashboard |
 | 15 | The first hybrid run downloads `Qdrant/bm25` from HuggingFace | Fails offline or behind a strict firewall | Run once with internet; the model is cached after that |
+| 16 | **Memory grows forever**: every message of a session (questions, tool results with whole chunks, answers) is sent to the LLM on every `/ask` | Long sessions get slower and cost more, and can hit the context-window limit | Phase 6: trim to the last N messages, or summarize old ones ([short-term memory](../../docs/concepts/04-context-engineering/02-short-term-memory.md)) |
+| 17 | `/switch <id>` doesn't check the id exists in `memory.db` | A typo quietly starts an **empty** conversation under the wrong id, and saves it as the current session | Look the id up first (e.g. `checkpointer.get_tuple(...)`); if it's not there, print an error and keep the current session |
+| 18 | `.memory/` (and so the session) is per project folder, made in the folder you run from, like `.chromadb/` | Running from a sub-folder starts a different memory; sessions can't move between projects | Fine for now (each project has its own chat); document it, or resolve the path from the repo root |
+| 19 | The new `main.py` dropped the `Vector store: qdrant / hybrid` start-up line, renamed `/show_semantic_index` to `/show_index`, and the help text no longer lists `/exit` | You can't see which store/mode is running; older docs say `/show_semantic_index` | Put the start-up line back; add `/exit` to the help; update docs that mention `/show_semantic_index` |
 
 **Already fixed:**
 
@@ -103,4 +105,6 @@ per chunk, and Qdrant merges the two searches with RRF ([why, and how it works](
 | Unreachable `return response["output"]` in `orchestrator.py` | Removed |
 | `main.py` and `agent/tools.py` imported `semantic_chroma` directly, so the new factories (and `provider: qdrant`) were never used | `main.py` uses `get_indexer()` / `get_index_inspector()`; the tool uses `get_retriever()` |
 | Hybrid collection created without the IDF modifier: BM25 without the "rare words count more" half | `sparse_vector_params={"modifier": models.Modifier.IDF}` |
+| **No memory between questions** (was issue 8): each `/ask` started an empty message list | SQLite checkpointer (`memory/short_term.py`) + one `thread_id` per session (`memory/session.py`) |
+| Short-term memory code imported `educosys_claude` (course name), and `langgraph-checkpoint-sqlite` wasn't installed | Imports → `my_claude`; `uv add langgraph-checkpoint-sqlite`; `.memory/` added to `.gitignore` |
 | `.env.example` had no `QDRANT_URL` / `QDRANT_API_KEY`; a `config.yaml` comment said Chroma names get the Qdrant suffix | Added the keys; comment corrected |
