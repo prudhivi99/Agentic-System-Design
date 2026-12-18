@@ -41,16 +41,25 @@ to invent an answer.
 A **tool** is a normal function the agent is allowed to call. The LLM sees each tool's
 **name**, **description** and **arguments**, and decides when to use it.
 
-![Eight steps of a tool call between user, app, LLM and tool](../../assets/images/02-agentic-ai/tool-calling-flow.svg)
+![Animation: one question goes through the 8 steps of a tool call between user, app, LLM and tool, while response["messages"] fills up](../../assets/images/02-agentic-ai/tool-calling-animated.gif)
+
+*The animation loops (about 45 s). Watch the orange packet and the `response["messages"]` box.*
 
 1. The user asks the **app** (your agent code).
 2. The app sends the question **plus the list of tools** (names, descriptions) to the LLM.
-3. The LLM replies: *"call `search_codebase` with these arguments"*. It does **not** run it.
-4. The app **runs the tool** (the tool is just code, e.g. a vector search).
+3. The LLM replies: *"call `search_codebase` with these arguments"*. It does **not** run it. *(ReAct: **Reason**)*
+4. The app **runs the tool** (the tool is just code, e.g. a vector search). *(ReAct: **Act**)*
 5. The tool returns its result (chunks).
-6. The app sends the result back to the LLM.
+6. The app sends the result back to the LLM. *(ReAct: **Observe**)*
 7. The LLM writes the final answer (or asks for another tool call: steps 2–6 **loop** until it's satisfied).
 8. The app returns the answer to the user.
+
+Each step adds a message to the conversation. That is why, in our capstone, `response["messages"]`
+ends as **Human → AI (tool_calls) → Tool → AI**: one message per arrow that carries new content.
+
+> 🔌 **Where do tools come from?** Here, `search_codebase` is a function inside our app. With
+> **MCP**, tools can live in separate servers that any app can plug into. See
+> [5. MCP](05-mcp.md).
 
 > 💡 **The description matters a lot.** The LLM picks tools by reading their descriptions.
 > A vague description ("does stuff with code") means the tool gets used at the wrong times, or never.

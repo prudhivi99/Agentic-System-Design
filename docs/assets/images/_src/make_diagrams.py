@@ -2401,7 +2401,214 @@ def capstone_breakpoints():
     svg(W, H, b, "capstone-breakpoints", CAP, "Where to put breakpoints in my_claude: stage 1 at main.py lines 59 and 33 and hybrid_qdrant indexer lines 50, 71 and 93; stage 2 at main.py line 77, orchestrator lines 12 and 13, tools.py line 19 and the hybrid_qdrant retriever line 42, with what to look at in each.")
 
 
+# ---------------------------------------------------------------------------
+# 02-agentic-ai: MCP
+# ---------------------------------------------------------------------------
+AG = "02-agentic-ai"
+
+
+def _pillbox(x, y, w, h, label, col, size=14, mono=False, sub=None):
+    out = f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{col}" stroke="{INK}" stroke-width="1.6"/>'
+    if sub:
+        out += t(x + w / 2, y + h / 2 - 3, label, size=size, weight=800, anchor="middle", font=MONO if mono else FONT)
+        out += t(x + w / 2, y + h / 2 + 15, sub, size=11.5, anchor="middle", color=SOFT)
+    else:
+        out += t(x + w / 2, y + h / 2 + size * 0.36, label, size=size, weight=800, anchor="middle", font=MONO if mono else FONT)
+    return out
+
+
+def mcp_why():
+    W, H = 1100, 580
+    b = title(W, "Why MCP? One standard plug for tools", "Without a standard, every app wires every tool its own way. With MCP, each side is written once.")
+    apps = ["my_claude", "Claude Desktop", "VS Code"]
+    tools = ["GitHub", "Gmail", "Calendar", "Broker (stocks)"]
+    for side, x0 in ((0, 30), (1, 565)):
+        b += note(x0, 120, 505, 380, "#FFFFFF" if side == 0 else GREEN, rot=0, tape=False)
+        b += t(x0 + 252, 150, "WITHOUT a standard" if side == 0 else "WITH MCP", size=17, weight=800, anchor="middle", color=BAD if side == 0 else GOOD)
+        for i, a in enumerate(apps):
+            b += _pillbox(x0 + 20, 185 + i * 95, 140, 50, a, YELLOW, size=13.5)
+        for j, tl in enumerate(tools):
+            b += _pillbox(x0 + 345, 175 + j * 75, 140, 46, tl, BLUE, size=13.5)
+        if side == 0:
+            for i in range(3):
+                for j in range(4):
+                    b += f'<path d="M{x0 + 160},{210 + i * 95} C{x0 + 250},{210 + i * 95} {x0 + 255},{198 + j * 75} {x0 + 343},{198 + j * 75}" fill="none" stroke="{BAD}" stroke-width="1.6" opacity="0.7"/>'
+            b += t(x0 + 252, 480, "3 apps × 4 tools = 12 custom integrations", size=14, weight=800, anchor="middle", color=BAD)
+        else:
+            b += f'<rect x="{x0 + 215}" y="185" width="76" height="265" rx="12" fill="{PURPLE}" stroke="{INK}" stroke-width="1.8"/>'
+            b += t(x0 + 253, 312, "MCP", size=18, weight=800, anchor="middle")
+            b += t(x0 + 253, 332, "protocol", size=11.5, anchor="middle", color=SOFT)
+            for i in range(3):
+                b += f'<line x1="{x0 + 160}" y1="{210 + i * 95}" x2="{x0 + 215}" y2="{210 + i * 95}" stroke="{GOOD}" stroke-width="2.4"/>'
+            for j in range(4):
+                b += f'<line x1="{x0 + 291}" y1="{198 + j * 75}" x2="{x0 + 345}" y2="{198 + j * 75}" stroke="{GOOD}" stroke-width="2.4"/>'
+            b += t(x0 + 252, 480, "3 MCP clients + 4 MCP servers = 7, each written once", size=14, weight=800, anchor="middle", color=GOOD)
+    b += note(30, 515, 1040, 48, "#FFFFFF", rot=0, tape=False)
+    b += t(550, 545, "Like USB-C: one plug shape, so any device works with any charger.", size=15, weight=800, anchor="middle")
+    svg(W, H, b, "mcp-why", AG, "Why MCP: without a standard, 3 apps and 4 tools need 12 custom integrations; with MCP, each app has an MCP client and each tool an MCP server, 7 pieces each written once, like USB-C.")
+
+
+def mcp_architecture():
+    W, H = 1100, 680
+    b = title(W, "MCP: host, clients and servers", "The host app holds one MCP client per server. Each client talks to exactly one server.")
+    # zones
+    b += f'<rect x="560" y="118" width="510" height="190" rx="14" fill="{GREEN}" opacity="0.35"/>'
+    b += t(575, 140, "ON YOUR LAPTOP · transport: stdio", size=13, weight=800, color=GOOD)
+    b += f'<rect x="560" y="320" width="510" height="270" rx="14" fill="{BLUE}" opacity="0.45"/>'
+    b += t(575, 342, "ON THE INTERNET · transport: streamable HTTP", size=13, weight=800, color="#1D4ED8")
+    # host
+    b += note(30, 130, 330, 460, YELLOW, rot=0, tape=False)
+    b += t(195, 165, "HOST = your app", size=17, weight=800, anchor="middle")
+    b += t(195, 186, "my_claude, Claude Desktop, an IDE…", size=12, anchor="middle", color=SOFT)
+    b += _pillbox(60, 205, 270, 60, "LLM", PURPLE, size=15, sub="sees all tools from all servers")
+    servers = [("Files", "read_file, write_file", 185, "local"), ("Email", "send_email, read_inbox", 262, "local"),
+               ("GitHub", "list_prs, create_issue", 385, "remote"), ("Web search", "search", 465, "remote"),
+               ("Broker (e.g. Zerodha)", "get_holdings, place_order", 545, "remote")]
+    for i, (name, tl, y, where) in enumerate(servers):
+        cy = 300 + i * 58
+        b += _pillbox(230, cy - 20, 100, 40, f"client {i + 1}", "#FFFFFF", size=13, mono=True)
+        b += f'<rect x="760" y="{y - 26}" width="290" height="56" rx="10" fill="#FFFFFF" stroke="{INK}" stroke-width="1.6"/>'
+        b += t(775, y - 4, name + " MCP server", size=13.5, weight=800)
+        b += t(775, y + 17, "tools: " + tl, size=11.5, font=MONO, color=SOFT)
+        b += arrow(332, cy, 757, y, width=2, color=INK)
+        b += arrow(757, y + 8, 332, cy + 8, width=1.2, color=SOFT, dashed=True)
+    b += t(195, 595 - 10, "1 client ↔ 1 server", size=13.5, weight=800, anchor="middle", color=ACCENT)
+    b += t(95, 320, ["the host", "creates", "one client", "per server"], size=12, anchor="middle", color=SOFT)
+    # protocol strip
+    b += note(30, 605, 1040, 60, "#FFFFFF", rot=0, tape=False)
+    b += t(50, 630, "Every server answers the same 2 requests:", size=14, weight=800)
+    b += t(400, 630, "tools/list  → \"what tools do you have?\"", size=13.5, font=MONO)
+    b += t(400, 652, "tools/call  → \"run this tool with these arguments\"", size=13.5, font=MONO)
+    svg(W, H, b, "mcp-architecture", AG, "MCP architecture: the host app contains the LLM and one MCP client per server; local servers like files and email talk over stdio, remote servers like GitHub, web search and a broker talk over streamable HTTP; every server answers tools/list and tools/call.")
+
+
+def mcp_in_tool_flow():
+    W, H = 1100, 430
+    b = title(W, "Where MCP fits in the 8-step tool call", "MCP doesn't change the loop. It changes WHERE the tool list comes from and WHERE the tool runs.")
+    cols = [(40, "0  start-up", "client → server: tools/list", "the app learns the tools", GREEN),
+            (300, "2  app → LLM", "question + those tools", "same as before", YELLOW),
+            (560, "4  app runs tool", "client → server: tools/call", "the SERVER runs it", GREEN),
+            (820, "5  tool result", "server → client → app", "then step 6 → LLM", YELLOW)]
+    for i, (x, h, a, c, col) in enumerate(cols):
+        b += note(x, 130, 240, 170, col, rot=(-0.8, 0.6, -0.6, 0.8)[i])
+        b += t(x + 120, 170, h, size=17, weight=800, anchor="middle")
+        b += t(x + 120, 215, a, size=13, anchor="middle", font=MONO)
+        b += t(x + 120, 260, c, size=13, anchor="middle", color=SOFT, italic=True)
+        if i < 3:
+            b += arrow(x + 243, 215, x + 258, 215, width=2)
+    b += note(40, 330, 1020, 70, "#FFFFFF", rot=0, tape=False)
+    b += t(550, 360, "Without MCP: tools are functions inside your app (like search_codebase in my_claude).", size=14.5, anchor="middle")
+    b += t(550, 385, "With MCP: tools live in separate servers, and any MCP app can use them.", size=14.5, weight=800, anchor="middle")
+    svg(W, H, b, "mcp-in-tool-flow", AG, "Where MCP fits in the tool-call loop: at start-up the client asks the server tools/list; step 2 sends those tools to the LLM; at step 4 the client asks the server tools/call and the server runs the tool; step 5 returns the result.")
+
+
+# ---------------------------------------------------------------------------
+# 05-llmops: tracing
+# ---------------------------------------------------------------------------
+OPS = "05-llmops"
+
+
+def trace_tree():
+    W, H = 1100, 560
+    b = title(W, "A trace: every step of one /ask, recorded", "Each line is one step (a 'span'): what went in, what came out, how long, how many tokens.")
+    rows = [(0, "agent run", '/ask "How does the app stop a user…"', "4.2 s", YELLOW),
+            (1, "LLM call 1", "gpt-4o → decides: call search_codebase", "1.1 s · 620 tokens", PURPLE),
+            (1, "tool: search_codebase", 'query = "task limit check"', "0.6 s", GREEN),
+            (2, "retrieve(q, k=5)", "embed query + Qdrant hybrid search", "0.5 s", BLUE),
+            (1, "LLM call 2", "reads 5 chunks → writes the answer", "2.4 s · 3,100 tokens", PURPLE)]
+    bottoms = {}
+    for i, (lvl, name, what, cost, col) in enumerate(rows):
+        y = 130 + i * 66
+        x = 50 + lvl * 50
+        bottoms[lvl] = y + 50
+        if lvl:
+            top = bottoms[lvl - 1] if lvl - 1 in bottoms else y - 16
+            b += f'<path d="M{x - 30},{top} L{x - 30},{y + 25} L{x - 2},{y + 25}" fill="none" stroke="{SOFT}" stroke-width="1.6"/>'
+        b += f'<rect x="{x}" y="{y}" width="{620 - lvl * 50}" height="50" rx="9" fill="{col}" stroke="{INK}" stroke-width="1.5"/>'
+        b += t(x + 14, y + 21, name, size=14, weight=800, font=MONO)
+        b += t(x + 14, y + 40, what, size=12, color=SOFT)
+        b += t(x + 606 - lvl * 50, y + 21, cost, size=12, weight=700, anchor="end")
+    b += t(50, 475, "times and tokens are an example, not a measurement", size=11.5, color=SOFT, italic=True)
+    b += note(720, 130, 350, 330, "#FFFFFF", rot=0.6)
+    b += t(895, 162, "What a trace answers", size=16, weight=800, anchor="middle")
+    qs = ["Which tool did the LLM call?", "With which search words?", "Which 5 chunks came back?", "Which step was slow?", "Where did the tokens go?", "Where did it fail?"]
+    for i, q in enumerate(qs):
+        b += check(745, 197 + i * 40, 0.6) + t(762, 202 + i * 40, q, size=13.5)
+    b += note(50, 495, 1020, 50, YELLOW, rot=0, tape=False)
+    b += t(560, 526, "Like the debugger's breakpoints, but recorded for EVERY run, so you can look back later.", size=14.5, weight=800, anchor="middle")
+    svg(W, H, b, "trace-tree", OPS, "A trace of one /ask: an agent run containing LLM call 1, the search_codebase tool with its retrieve step, and LLM call 2, each with input, output, time and tokens; a trace answers which tool was called, with which words, what came back, what was slow and where it failed.")
+
+
+def langsmith_vs_langfuse():
+    W, H = 1100, 560
+    b = title(W, "LangSmith vs. Langfuse: where do your traces go?", "Both record traces. The big difference: whose computer stores them.")
+    for i, (x, col, name, who, path, where, setup) in enumerate([
+            (30, BLUE, "LangSmith", "by the LangChain team", ["your app", "internet", "LangSmith cloud"], "smith.langchain.com", "LANGSMITH_TRACING=true + API key"),
+            (565, GREEN, "Langfuse", "open source", ["your app", "your laptop / server", "Langfuse in Docker"], "localhost:3000", "run it with Docker, then add its callback")]):
+        b += note(x, 120, 505, 330, col, rot=(-0.5, 0.5)[i])
+        b += t(x + 252, 158, name, size=22, weight=800, anchor="middle")
+        b += t(x + 252, 182, who, size=13, anchor="middle", color=SOFT)
+        for j, step in enumerate(path):
+            bx = x + 20 + j * 165
+            b += _pillbox(bx, 210, 145, 54, step, "#FFFFFF", size=12.5)
+            if j < 2:
+                b += arrow(bx + 147, 237, bx + 163, 237, width=2)
+        b += t(x + 25, 305, "Dashboard:", size=13.5, weight=800) + t(x + 120, 305, where, size=13.5, font=MONO)
+        b += t(x + 25, 335, "Setup:", size=13.5, weight=800) + t(x + 120, 335, setup, size=13, font=MONO if i == 0 else FONT)
+        if i == 0:
+            b += check(45, 380, 0.6) + t(62, 385, "nothing to install, works in minutes", size=13.5)
+            b += warn(45, 418, 0.6) + t(62, 423, "your prompts and code are sent to a cloud", size=13.5)
+        else:
+            b += check(580, 380, 0.6) + t(597, 385, "data never leaves your machine: more security", size=13.5)
+            b += warn(580, 418, 0.6) + t(597, 423, "you run and update it yourself", size=13.5)
+    b += note(30, 475, 1040, 66, "#FFFFFF", rot=0, tape=False)
+    b += t(550, 503, "Learning or a side project → LangSmith is quickest.  Bank, health or company code → self-hosted Langfuse.", size=14, weight=800, anchor="middle")
+    b += t(550, 527, "(Langfuse also offers a cloud version, and LangSmith a self-hosted one for companies.)", size=12, anchor="middle", color=SOFT)
+    svg(W, H, b, "langsmith-vs-langfuse", OPS, "LangSmith vs Langfuse: LangSmith sends traces over the internet to LangChain's cloud, nothing to install; Langfuse is open source and can run in Docker on your own machine so data never leaves it, which is more secure but you maintain it.")
+
+
+# ---------------------------------------------------------------------------
+# Project ideas
+# ---------------------------------------------------------------------------
+def project_ideas():
+    W, H = 1100, 760
+    b = title(W, "3 agent project ideas: what is RAG, what is a tool", "RAG = READ knowledge from documents.   Tools / MCP = get LIVE data or DO something.")
+    projects = [
+        (YELLOW, "1 · Trading & financial agent", "traders, investors",
+         ["ask about a stock or market", "track trades"],
+         ["company / annual reports", "market news"],
+         ["live prices (market API)", "broker MCP: holdings, orders"]),
+        (GREEN, "2 · Personal wealth advisor", "anyone saving money",
+         ["upload bank statements, portfolio", "ask simple investment questions", "set a goal: retire, buy a house"],
+         ["their bank statements", "RBI guidelines, tax rules, SEBI rules", "mutual fund documents"],
+         ["calculator (SIP, returns)", "calendar, email reminders"]),
+        (BLUE, "3 · Infra SaaS (DevOps, architects)", "DevOps engineers, architects",
+         ["design an architecture (HLD)", "provision it (Terraform)", "operate: monitor, logs, improve"],
+         ["logs (memory, CPU)", "runbooks, past incidents"],
+         ["cloud provider, git, docker", "Terraform, Prometheus, Grafana"])]
+    for i, (col, name, who, does, rag, tools) in enumerate(projects):
+        x = 30 + i * 355
+        b += note(x, 120, 330, 560, col, rot=(-0.6, 0.5, -0.4)[i])
+        b += t(x + 165, 156, name, size=15.5, weight=800, anchor="middle")
+        b += t(x + 165, 178, "for: " + who, size=12, anchor="middle", color=SOFT, italic=True)
+        for k, (head, items, hc) in enumerate([("USER DOES", does, INK), ("RAG over (read)", rag, GOOD), ("TOOLS / MCP (live, act)", tools, "#1D4ED8")]):
+            y = 205 + k * 158
+            b += f'<rect x="{x + 15}" y="{y}" width="300" height="140" rx="10" fill="#FFFFFF" stroke="#00000022"/>'
+            b += t(x + 30, y + 26, head, size=12.5, weight=800, color=hc)
+            for m, it in enumerate(items):
+                b += t(x + 30, y + 54 + m * 26, "• " + it, size=13)
+    b += note(30, 695, 1040, 50, "#FFFFFF", rot=0, tape=False)
+    b += t(550, 726, "Rules and reports change slowly → RAG.   Prices, balances, servers change every second → a tool.", size=14.5, weight=800, anchor="middle")
+    svg(W, H, b, "project-ideas", "course", "Three agent project ideas. Trading agent: RAG over company reports and news, tools for live prices and a broker MCP server. Wealth advisor: RAG over bank statements, RBI, tax and SEBI rules and mutual fund documents, tools for calculations and reminders. Infra SaaS: RAG over logs and runbooks, tools for cloud, git, docker, Terraform, Prometheus and Grafana.")
+
+
 if __name__ == "__main__":
+    mcp_why()
+    mcp_architecture()
+    mcp_in_tool_flow()
+    trace_tree()
+    langsmith_vs_langfuse()
+    project_ideas()
     capstone_breakpoints()
     capstone_two_stages()
     capstone_library()
@@ -2431,7 +2638,7 @@ if __name__ == "__main__":
     structured_output()
     vector_vs_graph()
     types_of_rag()
-    tool_calling_flow()
+    # tool_calling_flow()  # replaced by the animated GIF in make_animations.py
     agent_as_tool()
     rrf_steps()
     three_searches_example()

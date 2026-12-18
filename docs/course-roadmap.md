@@ -42,8 +42,8 @@ Learning path: [context engineering](concepts/04-context-engineering/README.md) 
 |---|---|---|
 | Agent architectures and execution patterns | 🟡 | [What is an agent?](concepts/02-agentic-ai/01-what-is-an-agent.md) (the ReAct loop), [agent as a tool](concepts/02-agentic-ai/03-agentic-rag.md#an-agent-can-be-a-tool-of-another-agent) |
 | Harness engineering: skills and execution environments | ⚪ | |
-| Tool calling and function orchestration | 🟡 | [Building blocks § tools](concepts/02-agentic-ai/02-building-blocks.md) (the 8-step tool-call flow) |
-| MCP and tool interoperability | ⚪ | |
+| Tool calling and function orchestration | 🟡 | [Building blocks § tools](concepts/02-agentic-ai/02-building-blocks.md) (the 8-step tool-call flow, animated) |
+| MCP and tool interoperability | 🟡 | [MCP](concepts/02-agentic-ai/05-mcp.md): host, client, server, transports (theory; no code yet) |
 | Tool reliability and fallback handling | ⚪ | |
 | Multi-agent architectures | 🟡 | [Use cases § multi-agent](concepts/02-agentic-ai/04-use-cases.md), [agent as a tool](concepts/02-agentic-ai/03-agentic-rag.md#an-agent-can-be-a-tool-of-another-agent) |
 | Human approvals and state persistence | 🟡 | [Building blocks § guardrails](concepts/02-agentic-ai/02-building-blocks.md); call limits in [module 04](../modules/04-hybridrag/README.md) |
@@ -53,7 +53,7 @@ Learning path: [context engineering](concepts/04-context-engineering/README.md) 
 | Topic | Status | Where |
 |---|---|---|
 | Long-running agentic workflows | ⚪ | |
-| Observability, tracing and debugging | ⚪ | LangSmith key is ready in `.env.example` |
+| Observability, tracing and debugging | 🟡 | [Tracing: LangSmith vs. Langfuse](concepts/05-llmops/01-tracing.md); LangSmith key is ready in `.env.example`; [debugging with breakpoints](../capstone_project/docs/code-walkthrough.md) |
 | Automated eval pipelines | 🟡 | [2_eval_rag.py](../modules/01-rag/2_eval_rag.py) (manual runs today) |
 | LLMOps and release workflows | ⚪ | |
 | Cost optimization and token economics | ⚪ | |
@@ -67,7 +67,7 @@ Learning path: [context engineering](concepts/04-context-engineering/README.md) 
 |---|---|---|
 | Design an AI coding agent | 🟡 | [my_claude](../capstone_project/README.md): [architecture](../capstone_project/docs/architecture.md), [design decisions](../capstone_project/docs/decisions.md) |
 | Implement an AI coding agent | 🟡 | Phases 1–3 done (indexing, `/ask` agent, hybrid search with Qdrant: [vector stores](../capstone_project/docs/vector-stores.md)); [build roadmap](../capstone_project/docs/roadmap.md) |
-| Production architecture discussions across real-world AI applications | ⚪ | |
+| Production architecture discussions across real-world AI applications | 🟡 | [Agent project ideas](project-ideas.md): trading agent, wealth advisor, infra SaaS |
 
 > 💡 Modules 01 and 02 already do RAG over a codebase (`sample_project`). That's the
 > "find the right code" part of an AI coding agent.

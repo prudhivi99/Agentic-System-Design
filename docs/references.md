@@ -18,6 +18,7 @@ Add a row to the matching table. If it has an image, save it under
 
 | Title / topic | Author / source | Link | Why it's useful | Used in |
 |---|---|---|---|---|
+| Tool-call flow, MCP, tracing and project ideas (whiteboard + handwritten notes) | Course live session | (photos, not online) | The 8-step tool call, ReAct, MCP host/client/server and transports, LangSmith vs. Langfuse, 3 project ideas | [Building blocks](concepts/02-agentic-ai/02-building-blocks.md), [MCP](concepts/02-agentic-ai/05-mcp.md), [Tracing](concepts/05-llmops/01-tracing.md), [Project ideas](project-ideas.md) |
 | ✍️ | | | | |
 
 ## Course material
