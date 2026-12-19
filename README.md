@@ -65,6 +65,7 @@ topic linked to its doc, with ✅ / 🟡 / ⚪ status. Currently: **week 1, sect
 | 3 | [Agentic RAG](docs/concepts/02-agentic-ai/03-agentic-rag.md) | How is it different from classic RAG? |
 | 4 | [Use cases](docs/concepts/02-agentic-ai/04-use-cases.md) | Where agents shine, and when NOT to use one |
 | 5 | [MCP](docs/concepts/02-agentic-ai/05-mcp.md) | Why a standard for tools? Host, client, server; stdio vs. HTTP |
+| 6 | [MCP transports](docs/concepts/02-agentic-ai/06-mcp-transports.md) | stdio or Streamable HTTP? Local or remote server? When to use which |
 
 ### 03 – Graph RAG
 
