@@ -53,6 +53,7 @@ per chunk, and Qdrant merges the two searches with RRF ([why, and how it works](
 ### Phase 5 · Agent + tools
 
 - [x] Tools: read / write / append / delete a file, list a folder, check a path, run a shell command (`tools/filesystem_tools.py`, `tools/terminal_tools.py`): [why and how](tools.md)
+- [x] MCP servers as tools (`mcp/`, `mcp_servers.json`): GitHub and filesystem, names prefixed `github_…` / `filesystem_…`
 - [ ] Tools still missing: grep, edit part of a file (today `write_file` replaces the whole file)
 - [ ] Let the agent choose a search (semantic / keyword / graph) per question
 - [ ] Guardrails: step limits, ask before editing
@@ -101,6 +102,12 @@ per chunk, and Qdrant merges the two searches with RRF ([why, and how it works](
 | 23 | The command blocklist is easy to get around: it matches exact text. Checked: `rm -rf /` is blocked, but `rm -rf ~`, `rm -fr /`, `rm  -rf /` (two spaces), `git reset --hard` and `curl … \| sh` are not | Gives a false feeling of safety | Don't rely on a blocklist: ask before running commands (issue 22), or allow only a short list of safe commands (`ls`, `cat`, `pytest`, `git status`…) |
 | 24 | File tools accept any path on the computer, not only the project folder | The agent can read secrets (`~/.ssh`, other projects' `.env`) or write outside the project | Resolve the path and refuse anything outside the folder `my_claude` was started in |
 | 25 | The system prompt only talks about `search_codebase`; it doesn't say when to use the other 8 tools, or to be careful with them | The model picks tools only from their one-line docstrings | Add a short tool guide to `SYSTEM_PROMPT` (read before you edit, never delete unless asked, show the command before running it) |
+| 26 | **Two sets of file tools**: ours (`read_file`, `write_file`, `append_file`, `list_directory`) and the filesystem MCP server's (`filesystem_read_file`, …), 52 tools in all. Same jobs, different argument names (`directory` vs. `path`) | Seen in a test: the model called `filesystem_list_directory` with our argument `directory`, got "Input validation error", and gave up | Keep only one set: remove the `filesystem` server from `mcp_servers.json`, **or** remove our file tools from `agent/factory.py` |
+| 27 | `GITHUB_TOKEN` is not set in `.env` | The GitHub server starts, but every `github_…` call will fail with an auth error | Create a fine-grained token with access to only the repos you need, and put it in `.env` |
+| 28 | `@modelcontextprotocol/server-github` (npm) is archived: "unmaintained; no security guarantees" | No fixes in future | Later: GitHub's own server (`github/github-mcp-server`) |
+| 29 | The GitHub MCP tools can create repos, push files, open and **merge** pull requests, with no confirmation (like issue 22) | One wrong call changes real GitHub repos | Ask before any `github_` write (`HumanInTheLoopMiddleware`), or load only the read tools |
+| 30 | Warning on every Qdrant start: `Qdrant client version 1.15.1 is incompatible with server version 1.20.3`. `langchain-qdrant` 1.2.0 (the newest) requires `qdrant-client<1.16`, so it can't be upgraded | Looks like an error but isn't: indexing and search work (tested) | Ignore it; or hide just this warning with `warnings.filterwarnings("ignore", message="Qdrant client version")` in `main.py`; upgrade when `langchain-qdrant` allows a newer client |
+| 31 | Indexing is silent after that warning: embedding and uploading all chunks (202 for `capstone_project`) takes a while with no progress line, and the DEBUG lines (one per chunk) bury everything else | Looks stuck; stopping it with Ctrl+C leaves an **empty** collection (seen: `codebase_capstone_project_…` with 0 chunks). The next run re-indexes it, so no harm done | Print "Embedding and uploading N chunks…" before the upload and "done" after; a `log_level` setting in `config.yaml` (INFO by default) to hide the per-chunk DEBUG lines |
 
 **Already fixed:**
 
@@ -117,5 +124,8 @@ per chunk, and Qdrant merges the two searches with RRF ([why, and how it works](
 | Short-term memory code imported `educosys_claude` (course name), and `langgraph-checkpoint-sqlite` wasn't installed | Imports → `my_claude`; `uv add langgraph-checkpoint-sqlite`; `.memory/` added to `.gitignore` |
 | **Memory grew forever** (every message sent on every `/ask`) | `SummarizationMiddleware`: old messages become one summary message (see issue 16 for its settings) |
 | Summarization code imported `educosys_claude` | Imports → `my_claude` |
+| `filesystem` MCP tools had the same names as ours (`read_file`, `write_file`, `append_file`, `list_directory`); the MCP ones silently replaced ours | `MultiServerMCPClient(..., tool_name_prefix=True)`: MCP tools are now `filesystem_read_file`, `github_create_issue`, … |
+| `${CWD}` in `mcp_servers.json` became "" (the shell sets `PWD`, not `CWD`), so the filesystem server got no folder | `mcp_config.py` turns `${CWD}` into the folder `my_claude` was started in |
+| Agent, LLM and SQLite connection were rebuilt on every `/ask` (part of issue 9) | Agent built once in `initialize()`; one `AsyncSqliteSaver` connection, closed on exit |
 | Tools code imported `educosys_claude`, and the new `agent/factory.py` dropped the summarization middleware | Imports → `my_claude`; `middleware=[get_summarization_middleware()]` put back |
 | `.env.example` had no `QDRANT_URL` / `QDRANT_API_KEY`; a `config.yaml` comment said Chroma names get the Qdrant suffix | Added the keys; comment corrected |
