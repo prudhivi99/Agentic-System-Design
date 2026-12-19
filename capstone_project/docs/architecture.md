@@ -12,38 +12,46 @@ and (as it grows) answers questions about that code and changes it.**
 > New to the code? Read the [code walkthrough](code-walkthrough.md) first: the same flow as two
 > simple stages, file by file.
 
-This is the "whiteboard" view: every part of my_claude, and the order in which
-they call each other. **Letters A–C** happen once when my_claude starts. **Numbers 1–9** happen
-every time you type `/ask`.
+This is the whole my_claude in one animation. **Steps 1–6** happen **once**, when you start
+my_claude. **Steps 7–14** happen on **every** `/ask`. The first frame shows every arrow with its
+step numbers; then each step lights up the boxes it uses, and the dots at the bottom show where you
+are.
 
-![my_claude in one picture: start-up steps A to C, then the /ask steps 1 to 9 from you through main.py, orchestrator, agent factory, LLM, tool, retriever and the vector store](../../docs/assets/images/capstone/capstone-big-picture.svg)
+![Animation of the whole my_claude flow. Start-up: 1 you type my_claude, 2 open the memory database, 3 cut the files into one chunk per function or class, 4 embed them and add BM25 counts into Qdrant, 5 start the MCP servers and build the agent with 48 tools, 6 pick the session and get ready. Every question: 7 you ask, 8 the question, history and 48 tools go to the LLM, 9 the LLM decides to call search_codebase, 10 the app runs the tool, 11 Qdrant's hybrid search returns the top 5 chunks, 12 the chunks go back to the LLM which decides if it has enough, 13 the answer is printed, 14 the conversation is saved to memory](../../docs/assets/images/capstone/capstone-flow-animated.gif)
+
+*Loops every ~70 s. The question "what does auth service do?" and its answer are an example.*
+
+Two words to keep in mind: the **LLM is the brain** (it decides what to do next, but can only
+write text) and the **app is the hands** (it runs whatever tool the LLM asks for).
 
 **At start-up (once):**
 
-| Step | Name | What happens | Code |
-|---|---|---|---|
-| A | Starting | You run `my_claude`; the chat loop starts | `main.py`: `run()` |
-| B | Initialize | Build the LLM and the embedder from `config.yaml` | `main.py`: `initialize()` |
-| C | Indexing / ingestion | Cut the folder's files into chunks, embed them, store them. Skipped if the index already has chunks | `get_or_create_index()` → `indexers/` → Qdrant or ChromaDB |
+| Step | What happens | Code |
+|---|---|---|
+| 1 | You type `my_claude`; the chat loop starts | `main.py`: `run()` → `_run_async()` |
+| 2 | Open **one** SQLite connection for the memory, kept for the whole run | `AsyncSqliteSaver.from_conn_string(...)` in `main.py` |
+| 3 | Cut every file into chunks: **one per function or class** (tree-sitter); text files and code that can't be parsed get a sliding window of lines | `get_or_create_index()` → `indexers/code_parser.py` |
+| 4 | Give each chunk a **meaning vector** (embedding) and **keyword counts** (BM25), and store them in Qdrant. **Skipped** if Qdrant already has chunks ([issue 1](roadmap.md#known-issues)) | `indexers/hybrid_qdrant.py` |
+| 5 | Start the 2 MCP servers (once, they stay on) and build the agent **once**: LLM + 48 tools (8 ours, 26 GitHub, 14 filesystem) + memory + summarization | `build_agent()` in `agent/factory.py`, `get_mcp_tools()` in `mcp/mcp_client.py` |
+| 6 | Pick the session id (the one in `.memory/current_session`, or a new one); print **✓ Ready** | `get_current_session()` in `memory/session.py` |
 
 **On every `/ask`:**
 
 | Step | What happens | Code |
 |---|---|---|
-| 1 | You type `/ask <question>` | `main.py` |
-| 2 | The chat loop hands the question to the orchestrator | `handle_query()` in `agent/orchestrator.py` |
-| 3 | The orchestrator **creates** the agent | `build_agent()` in `agent/factory.py` |
-| 4 | The agent gets an LLM | `get_llm()` in `llm/factory.py` |
-| 5 | …and its tools (today just one) | `search_codebase` in `agent/tools.py` |
-| 6 | The LLM decides to search and calls the tool with its own search words | the agent loop (`create_agent`) |
-| 7 | The tool asks the retriever | `get_retriever()` → `retrieve(q, k=5)` |
-| 8 | The retriever searches the store and gets the top 5 chunks back | `retrievers/` → Qdrant or ChromaDB |
-| 9 | The chunks go back to the LLM, which writes the answer; `main.py` prints it as Markdown | `console.print(Markdown(answer))` |
+| 7 | You type `/ask what does auth service do?` The question is **not** searched yet, and never chunked | `main.py` → `handle_query()` in `agent/orchestrator.py` |
+| 8 | The agent sends the LLM: **the question + the chat history** (loaded from memory by `thread_id`) **+ the list of 48 tools**. The tool list goes on **every** LLM call | `agent.ainvoke(..., {"configurable": {"thread_id": ...}})` |
+| 9 | **The LLM decides.** It replies with a tool call, e.g. `search_codebase("AuthService login")`, choosing the search words itself | the agent loop (`create_agent`) |
+| 10 | **The app runs the tool.** The query gets a vector (same embedding model as step 4) and BM25 counts | `search_codebase` in `agent/tools.py` → `get_retriever()` |
+| 11 | Qdrant searches by meaning and by keywords, merges the two lists with **RRF**, and returns the **top 5 chunks** (file, lines, name) | `retrieve(query, k=5)` in `retrievers/` |
+| 12 | The chunks go back to the LLM. **Enough?** If not, it asks for another tool (back to step 9: search again, `read_file`, a GitHub tool…). If yes, it writes the answer | the agent loop |
+| 13 | The answer comes back; `main.py` prints it as **Markdown** | `console.print(Markdown(answer))` |
+| 14 | The question, tool calls and answer are **saved** to memory. Past 4,000 tokens, older messages become one summary and the last 6 are kept | the checkpointer + `SummarizationMiddleware` ([memory](memory.md)) |
 
-The dashed box is **the agent = LLM + tools**: steps 6–8 can repeat if the LLM wants to search
-again. The green box is **context**: indexers *write* the store (step C), retrievers *read* it
-(step 8). More detail: the [code map](#code-map-which-file-calls-which) (which file imports
-which) and [Flow 2](#flow-2--ask-answering-a-question) (the same 9 steps as a timeline).
+Steps 9–12 are the **agent loop** ([agentic RAG](../../docs/concepts/02-agentic-ai/03-agentic-rag.md)):
+the LLM decides *whether* to search, *what* to search for, and *how many times*. More detail: the
+[code map](#code-map-which-file-calls-which) (which file imports which) and
+[Flow 2](#flow-2--ask-answering-a-question) (the `/ask` steps as a timeline).
 
 ## The big picture
 
@@ -160,7 +168,7 @@ Same idea as [Chunking code with AST](../../docs/concepts/01-rag/07-chunking-cod
 
 1. You type `/ask What is the task limit for a free user?`
 2. `main.py` calls `handle_query(question)` (`agent/orchestrator.py`).
-3. The agent sends the question **plus the tool list** (just `search_codebase` for now) to the LLM.
+3. The agent sends the question, the chat history **and the tool list** (all 48 tools, see [Tools](tools.md) and [MCP](mcp.md)) to the LLM.
 4. The LLM replies: *"call `search_codebase` with these words"*. It chooses the search words itself.
 5. The tool calls `retrieve(query, k=5)` (from `get_retriever()`): embed the words with the same
    embedder, ask the vector store for the top 5 chunks. With hybrid Qdrant (the default) that's
