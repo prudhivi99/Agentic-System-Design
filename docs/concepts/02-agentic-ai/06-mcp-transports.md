@@ -247,4 +247,4 @@ checked: pointing our `get_mcp_tools()` code at the local HTTP test server gave 
 
 ---
 
-[← MCP](05-mcp.md) · [Back to learning path](README.md)
+[← MCP](05-mcp.md) · [Back to learning path](README.md) · Next: [Context engineering →](../04-context-engineering/README.md)

@@ -10,31 +10,38 @@ runnable exercises, and a final project.
 
 ## 🧭 Start here
 
-```mermaid
-flowchart LR
-    S["0. Setup<br/>(10 min)"] --> R["1. RAG concepts<br/>(15 short pages)"]
-    R --> M1["Run module 01-rag<br/>+ experiments"]
-    M1 --> A["2. Agentic AI concepts<br/>(5 short pages)"]
-    A --> P["Final project"]
-```
+**New to AI? Start at step 1, it assumes nothing.** The whole repo answers one question: an LLM
+alone can only read text and write text, so how do we make it useful? Four gaps, four fixes:
 
-| Step | What | Link |
-|---|---|---|
-| 0 | Install tools and run your first script | [Environment setup](docs/setup/environment.md), [uv for beginners](docs/setup/uv.md) |
-| 1 | Learn RAG: why, chunking, embeddings, chunk size and k, when (not) to use, testing | [RAG learning path](docs/concepts/01-rag/README.md) |
-| 2 | Run the RAG agent and do the experiments | [Module 01 – RAG](modules/01-rag/README.md), [Module 02 – AST chunking](modules/02-semanticrag-with-ast/README.md), [Module 03 – Lexical RAG](modules/03-lexicalrag/README.md), [Module 04 – Hybrid RAG](modules/04-hybridrag/README.md) |
-| 2b | Learn Graph RAG, then run its module | [Graph RAG learning path](docs/concepts/03-graph-rag/README.md), [Module 05 – Graph RAG](modules/05-graphrag/README.md) |
-| 3 | Learn agents: the loop, building blocks (with the animated tool call), agentic RAG, use cases, MCP | [Agentic AI learning path](docs/concepts/02-agentic-ai/README.md) |
-| 3b | Learn context engineering: the context window, short- and long-term memory | [Context engineering learning path](docs/concepts/04-context-engineering/README.md) |
-| 3c | Learn LLMOps: tracing with LangSmith vs. Langfuse | [LLMOps learning path](docs/concepts/05-llmops/README.md) |
-| 4 | Build the final project (and see more project ideas) | [Project](capstone_project/README.md), [Agent project ideas](docs/project-ideas.md) |
+![The LLM in the middle only reads text in and writes text out. Gap 1, it doesn't know your data: RAG. Gap 2, it forgets everything: memory. Gap 3, it can't do anything: tools and agents. Gap 4, you can't see if it works: evals and tracing. The capstone my_claude uses all four](docs/assets/images/00-ai-basics/llm-gaps.svg)
 
-Stuck on a word? → [Glossary](docs/glossary.md)
+Read in this order:
+
+| Step | What | Fills gap | Link |
+|---|---|---|---|
+| 0 | Install the tools and run your first script | | [Environment setup](docs/setup/environment.md), [uv for beginners](docs/setup/uv.md) |
+| 1 | **AI basics**: what an LLM is, tokens, the context window, the big map | all | [AI basics](docs/concepts/00-ai-basics/README.md) |
+| 2 | **RAG**: why, chunking, embeddings, keyword and hybrid search, testing | 1, 4 | [RAG learning path](docs/concepts/01-rag/README.md) |
+| 3 | Run the RAG modules and do their experiments (start with the side-by-side comparison) | 1 | [All modules](modules/README.md), then [01](modules/01-rag/README.md) → [02](modules/02-semanticrag-with-ast/README.md) → [03](modules/03-lexicalrag/README.md) → [04](modules/04-hybridrag/README.md) |
+| 4 | **Graph RAG**, then its module | 1 | [Graph RAG learning path](docs/concepts/03-graph-rag/README.md), [Module 05](modules/05-graphrag/README.md) |
+| 5 | **Agents**: the loop, tools (animated), agentic RAG, use cases, MCP | 3 | [Agentic AI learning path](docs/concepts/02-agentic-ai/README.md) |
+| 6 | **Context engineering**: the context window, short- and long-term memory, then module 06 | 2 | [Context engineering learning path](docs/concepts/04-context-engineering/README.md), [Module 06](modules/06-memory/README.md) |
+| 7 | **LLMOps**: tracing with LangSmith vs. Langfuse | 4 | [LLMOps learning path](docs/concepts/05-llmops/README.md) |
+| 8 | **The capstone**: my_claude, a small AI coding agent that uses all four (with an animated tour) | all | [Capstone](capstone_project/README.md), [more project ideas](docs/project-ideas.md) |
+
+Stuck on a word? → [Glossary](docs/glossary.md) (A–Z, with the 10 words to learn first).
 
 📅 **Where am I in the course?** → [Course roadmap](docs/course-roadmap.md): all 5 sections, each
-topic linked to its doc, with ✅ / 🟡 / ⚪ status. Currently: **week 1, section 1**.
+topic linked to its doc, with ✅ / 🟡 / ⚪ status. Currently: **week 4, section 3 (agent systems)**.
 
 ## 📚 Concepts
+
+### 00 – AI basics (start here)
+
+| # | Page | Key question it answers |
+|---|---|---|
+| 1 | [What is an LLM?](docs/concepts/00-ai-basics/01-what-is-an-llm.md) | What does an LLM actually do? Tokens, context window, why it forgets and makes things up |
+| 2 | [The big map](docs/concepts/00-ai-basics/02-the-big-map.md) | What can't an LLM do alone, and which topic fixes each gap? |
 
 ### 01 – RAG (Retrieval-Augmented Generation)
 
@@ -101,8 +108,7 @@ All modules share one pipeline (load → chunk → index → search → LLM) and
 | 03 | Lexical RAG (BM25) | [README](modules/03-lexicalrag/README.md) | [1_bm25_visualization.py](modules/03-lexicalrag/1_bm25_visualization.py), [2_lexicalrag.py](modules/03-lexicalrag/2_lexicalrag.py) | 🟡 In progress |
 | 04 | Hybrid RAG (lexical + semantic) | [README](modules/04-hybridrag/README.md) | [1_hybrid_rag.py](modules/04-hybridrag/1_hybrid_rag.py) | 🟡 In progress |
 | 05 | Graph RAG (NetworkX + Neo4j) | [README](modules/05-graphrag/README.md) | [1_graphrag.py](modules/05-graphrag/1_graphrag.py), [2_graphrag_neo4j.py](modules/05-graphrag/2_graphrag_neo4j.py) | 🟡 In progress |
-
-<!-- Add a row per module: | 02 | Agents | [README](modules/02-agents/README.md) | ... | ⚪ Not started | -->
+| 06 | Memory (stateless vs. short-term) | [README](modules/06-memory/README.md) | [1_stateless.py](modules/06-memory/1_stateless.py), [2_stm_ram.py](modules/06-memory/2_stm_ram.py) | 🟡 In progress |
 
 ## 🔗 References
 
@@ -119,8 +125,9 @@ Agentic-System-Design/
 ├── docs/
 │   ├── setup/             ← environment setup, uv guide (commands for beginners)
 │   ├── concepts/
+│   │   ├── 00-ai-basics/  ← start here: what an LLM is, the big map (2 pages)
 │   │   ├── 01-rag/        ← RAG learning path (15 pages)
-│   │   ├── 02-agentic-ai/ ← Agentic AI learning path (5 pages)
+│   │   ├── 02-agentic-ai/ ← Agentic AI learning path (6 pages)
 │   │   ├── 03-graph-rag/  ← Graph RAG learning path (3 pages)
 │   │   ├── 04-context-engineering/ ← context window, memory (3 pages)
 │   │   └── 05-llmops/     ← tracing (1 page)
@@ -130,7 +137,7 @@ Agentic-System-Design/
 │   ├── project-ideas.md   ← agent project ideas: what is RAG, what is a tool
 │   ├── references.md      ← collected posts and articles
 │   └── glossary.md        ← terms and definitions
-├── modules/               ← one numbered folder per course module (code + notes)
+├── modules/               ← one numbered folder per module: runnable code + notes (01–06)
 ├── sample_data/           ← shared data the exercises run against
 └── capstone_project/      ← final capstone project (its own uv env)
 ```

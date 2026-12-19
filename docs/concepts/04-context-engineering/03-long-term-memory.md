@@ -104,4 +104,4 @@ By user id (or another key that lasts across chats), so any new thread of that u
 
 ---
 
-[← Short-term memory](02-short-term-memory.md) · [Back to learning path](README.md) · Next: [Course roadmap](../../course-roadmap.md)
+[← Short-term memory](02-short-term-memory.md) · [Back to learning path](README.md) · Try it: [module 06](../../../modules/06-memory/README.md) · Next: [LLMOps →](../05-llmops/README.md)

@@ -135,4 +135,4 @@ the key empty, set it to `false` to avoid warnings.
 
 ---
 
-[← Learning path](README.md)
+[← Learning path](README.md) · Next: [the capstone, my_claude →](../../../capstone_project/README.md)

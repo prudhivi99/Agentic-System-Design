@@ -104,4 +104,4 @@ graph search for connection questions and semantic search for meaning questions.
 
 ---
 
-[← How it works](02-how-graph-rag-works.md) · [Back to learning path](README.md) · Code: [module 05 →](../../../modules/05-graphrag/README.md)
+[← How it works](02-how-graph-rag-works.md) · [Back to learning path](README.md) · Code: [module 05 →](../../../modules/05-graphrag/README.md) · Next: [Agentic AI →](../02-agentic-ai/README.md)

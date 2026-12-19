@@ -1,5 +1,7 @@
 # RAG: learning path
 
+> **Never heard of an LLM or a token?** Read [AI basics](../00-ai-basics/README.md) first (2 short pages).
+>
 > **New here? Read the pages in this order.** Each page builds on the one before.
 > You don't need to understand everything the first time. Run the code, then come back.
 > It gets clearer every time.

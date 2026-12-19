@@ -1,6 +1,6 @@
 # 1. Why RAG?
 
-> ⏱ 10 min · Prerequisites: none · [← Learning path](README.md) · [Next: Chunking →](02-chunking.md)
+> ⏱ 10 min · Prerequisites: [What is an LLM?](../00-ai-basics/01-what-is-an-llm.md) · [← Learning path](README.md) · [Next: Chunking →](02-chunking.md)
 
 ## In one sentence
 

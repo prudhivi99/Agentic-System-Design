@@ -108,7 +108,7 @@ context/indexers/hybrid_qdrant.py  index_codebase(current folder)
 
 - **Which folder gets indexed?** The one you run `my_claude` from (`Path.cwd()`).
 - **Only the first run is slow.** Later runs find chunks already in the index and reuse them.
-  The flip side: edited files aren't re-indexed yet ([known issue 1](roadmap.md#known-issues-from-the-code-review)).
+  The flip side: edited files aren't re-indexed yet ([known issue 1](roadmap.md#known-issues)).
 - `hybrid_qdrant.py` is the default. With other settings it's `semantic_qdrant.py` or
   `semantic_chroma.py`; same steps, a different store ([Vector stores](vector-stores.md)).
 
