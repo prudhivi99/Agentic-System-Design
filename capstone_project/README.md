@@ -7,7 +7,7 @@
 
 | | |
 |---|---|
-| 📍 **Status** | Phases 1–3 work: indexing, `/ask` (an agent with tools), hybrid search with Qdrant · Also done: chat memory with summaries, file and terminal tools ([tools](docs/tools.md)) · Phase 4 (code graph) is next · [full roadmap](docs/roadmap.md) |
+| 📍 **Status** | Phases 1–3 work: indexing, `/ask` (an agent with tools), hybrid search with Qdrant · Also done: chat memory with summaries, file and terminal tools ([tools](docs/tools.md)), GitHub + filesystem MCP servers ([MCP](docs/mcp.md)) · Phase 4 (code graph) is next · [full roadmap](docs/roadmap.md) |
 | 🧭 **New here?** | Read this page, then the [code walkthrough](docs/code-walkthrough.md) (how it runs, file by file), then [Architecture](docs/architecture.md). Words you don't know → [glossary](../docs/glossary.md) |
 | 🛠️ **Run it** | [Setup and running](docs/setup.md) |
 
@@ -72,7 +72,8 @@ capstone_project/
 │   ├── setup.md            ← install, run (here or from any project), stores, settings
 │   ├── vector-stores.md    ← ChromaDB vs. Qdrant, semantic vs. hybrid
 │   ├── memory.md           ← short-term memory: checkpointer, thread_id, sessions
-│   ├── tools.md            ← why tools; the 9 tools (search, files, terminal) and their risks
+│   ├── tools.md            ← why tools; our own tools (search, files, terminal) and their risks
+│   ├── mcp.md              ← MCP: GitHub + filesystem servers plugged in (animated)
 │   ├── roadmap.md          ← 7 build phases + known issues
 │   └── decisions.md        ← why each tool was chosen
 ├── pyproject.toml, uv.lock ← its own uv project (Python 3.12)

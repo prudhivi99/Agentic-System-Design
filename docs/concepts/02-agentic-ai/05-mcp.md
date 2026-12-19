@@ -97,7 +97,7 @@ MCP does **not** change the agent loop. It only changes **where the tool list co
 
 ### With MCP vs. without MCP
 
-| | Without MCP (our capstone today) | With MCP |
+| | Without MCP (our own tools) | With MCP |
 |---|---|---|
 | Where tools live | Python functions inside the app (`search_codebase` in `agent/tools.py`) | Separate server programs |
 | Add a new tool | Write code inside **this** app | Connect an existing server (often someone else wrote it) |
@@ -125,6 +125,13 @@ People often mention them together. They solve **different** problems:
 
 A good agent often uses both: a skill says *how* to send the weekly report, and the email MCP
 server actually *sends* it.
+
+## In our capstone
+
+my_claude is now an MCP **host**: at start-up it starts a **GitHub** and a **filesystem** MCP
+server (stdio, with `npx`), asks both `tools/list`, and adds their 40 tools to its own 8.
+Animated walkthrough, the files one by one, and what it costs:
+[my_claude: MCP](../../../capstone_project/docs/mcp.md).
 
 ## Common beginner mistakes
 

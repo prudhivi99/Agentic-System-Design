@@ -15,6 +15,7 @@ Run from the repo root:
 Outputs (see ANIMATIONS at the bottom):
     docs/assets/images/capstone/capstone-two-stages-animated.gif
     docs/assets/images/02-agentic-ai/tool-calling-animated.gif
+    docs/assets/images/capstone/capstone-mcp-animated.gif
 """
 
 import json
@@ -402,9 +403,147 @@ def tc_timeline():
     return f
 
 
+# ---------------------------------------------------------------------------
+# Animation 3: MCP in my_claude (capstone_project/docs/mcp.md)
+# Phase A = start-up (once), phase B = one /ask that uses a GitHub MCP tool.
+# Tool counts are real (26 GitHub + 14 filesystem tools, listed with get_mcp_tools()).
+# ---------------------------------------------------------------------------
+MCP_TEXT = {
+    0: ("MCP in my_claude: start-up, then one question", "Watch my_claude plug in 2 MCP servers, then use one of their tools."),
+    1: ("1 · Read mcp_servers.json", "A list of servers to start. Secrets are only placeholders: ${GITHUB_TOKEN}, ${CWD}."),
+    2: ("2 · Fill in the ${…} placeholders", "mcp_config.py: the token comes from .env, CWD = the folder you started in."),
+    3: ("3 · Start each server with npx", "Each server is its own small program. my_claude talks to it through a pipe (stdio)."),
+    4: ("4 · Say hello: initialize", "Client and server agree on the MCP version and what each can do."),
+    5: ("5 · Ask: tools/list", "\"What tools do you have?\""),
+    6: ("6 · The servers answer: 26 + 14 tools", "Each tool: a name, a description and its arguments."),
+    7: ("7 · Add a prefix, merge with our 8 tools", "tool_name_prefix=True: list_issues → github_list_issues. The agent now has 48 tools."),
+    8: ("8 · /ask: the LLM picks a tool", 'You: "List the open issues in prudhivi99/Agentic-System-Design"'),
+    9: ("9 · tools/call, through the pipe", "The client sends the tool name and arguments to the GitHub server."),
+    10: ("10 · The server calls GitHub", "It uses your GITHUB_TOKEN. my_claude itself has no GitHub code at all."),
+    11: ("11 · The result comes back", "GitHub → server → client → the LLM, as a normal tool result."),
+    12: ("12 · The LLM writes the answer", "To the LLM, an MCP tool is just a tool. Same 8-step loop as always."),
+}
+MCP_PACKETS = {  # step: list of (x1, y1, x2, y2, text)
+    4: [(465, 325, 580, 325, "initialize"), (465, 495, 580, 495, "initialize")],
+    5: [(465, 325, 580, 325, "tools/list"), (465, 495, 580, 495, "tools/list")],
+    6: [(580, 325, 465, 325, "26 tools"), (580, 495, 465, 495, "14 tools")],
+    9: [(465, 325, 580, 325, "tools/call")],
+    10: [(800, 325, 845, 325, "")],
+    11: [(845, 325, 465, 325, "3 issues (example)")],
+}
+
+
+def _packet(x1, y1, x2, y2, k, txt):
+    px, py = lerp(x1, x2, ease(k)), lerp(y1, y2, ease(k))
+    if not txt:
+        return f'<circle cx="{px:.0f}" cy="{py:.0f}" r="10" fill="#FFFFFF" stroke="{ACCENT}" stroke-width="3"/>'
+    w = len(txt) * 7.4 + 22
+    return (f'<rect x="{px - w / 2:.0f}" y="{py - 14:.0f}" width="{w:.0f}" height="28" rx="14" fill="#FFFFFF" stroke="{ACCENT}" stroke-width="2.4"/>'
+            + t(px, py + 5, txt, size=12.5, weight=800, anchor="middle"))
+
+
+def mcp_frame(st):
+    step, k = st["step"], st.get("k")
+    b = []
+    phase_a = step <= 7
+    label = "START-UP · once" if phase_a else "/ask · every question"
+    col = GREEN if phase_a else BLUE
+    b.append(f'<rect x="30" y="18" width="{len(label) * 8.6 + 30:.0f}" height="28" rx="14" fill="{col}" stroke="{INK}" stroke-width="1.5"/>')
+    b.append(t(45, 37, label, size=13.5, weight=800))
+    head, sub = MCP_TEXT[step]
+    b.append(t(30, 82, head, size=22, weight=800))
+    b.append(t(30, 110, sub, size=14.5, color=SOFT))
+    # host
+    b.append(note(30, 135, 445, 480, YELLOW, rot=0, tape=False))
+    b.append(t(45, 156, "my_claude (the host)", size=13, weight=800, color=SOFT))
+    # top card: JSON (phase A) or LLM (phase B)
+    b.append(f'<rect x="45" y="165" width="415" height="100" rx="10" fill="#FFFFFF" stroke="{INK}" stroke-width="1.4"/>')
+    if phase_a:
+        filled = step >= 2
+        tok = '"ghp_…(from .env)"' if filled else '"${GITHUB_TOKEN}"'
+        cwd = '"/home/…/sample_project"' if filled else '"${CWD}"'
+        hl = ACCENT if step == 2 else INK
+        b.append(t(58, 185, "mcp_servers.json", size=12, weight=800, color=SOFT, font=MONO))
+        b.append(t(58, 204, '"github":     npx …/server-github', size=11.5, font=MONO))
+        b.append(t(58, 221, "    TOKEN  = " + tok, size=11.5, font=MONO, color=hl, weight=800 if step == 2 else 400))
+        b.append(t(58, 238, '"filesystem": npx …/server-filesystem', size=11.5, font=MONO))
+        b.append(t(58, 255, "    FOLDER = " + cwd, size=11.5, font=MONO, color=hl, weight=800 if step == 2 else 400))
+    else:
+        b.append(i_brain(80, 212, 0.75, fill=PURPLE))
+        b.append(t(110, 192, "LLM (gpt-4o)", size=14, weight=800))
+        if step == 8 or step >= 12:
+            line = "github_list_issues(owner=\"prudhivi99\"," if step == 8 else "\"There are 3 open issues: …\""
+            line2 = "  repo=\"Agentic-System-Design\", state=\"open\")" if step == 8 else "(example answer)"
+            b.append(t(110, 216, line, size=11.5, font=MONO, weight=800, color=ACCENT if step == 8 else INK))
+            b.append(t(110, 236, line2, size=11.5, font=MONO, weight=800 if step == 8 else 400, color=ACCENT if step == 8 else SOFT))
+        else:
+            b.append(t(110, 220, "waiting for the tool result…", size=13, color=SOFT, italic=True))
+    # tools list
+    b.append(f'<rect x="45" y="275" width="275" height="325" rx="10" fill="#FFFFFF" stroke="{INK}" stroke-width="1.4"/>')
+    count = "8 tools" if step < 6 else ("8 + 26 + 14" if step == 6 else "48 tools")
+    b.append(t(58, 297, "the agent's tools", size=13, weight=800))
+    b.append(t(307, 297, count, size=13, weight=800, anchor="end", color=ACCENT if step in (6, 7) else INK))
+    b.append(f'<rect x="58" y="308" width="250" height="30" rx="7" fill="{GREEN}" stroke="{INK}" stroke-width="1"/>')
+    b.append(t(68, 328, "ours: search_codebase, read_file…", size=11.5, font=MONO))
+    if step >= 6:
+        pre = step >= 7
+        gh = ["list_issues", "create_issue", "create_pull_request", "merge_pull_request"]
+        fs = ["read_text_file", "edit_file", "directory_tree"]
+        y = 348
+        for i, n in enumerate(gh):
+            name = ("github_" if pre else "") + n
+            hot = step >= 8 and n == "list_issues"
+            b.append(f'<rect x="58" y="{y}" width="250" height="26" rx="7" fill="{BLUE}" stroke="{ACCENT if hot else INK}" stroke-width="{3 if hot else 1}"/>')
+            b.append(t(68, y + 18, name, size=11.5, font=MONO, weight=800 if hot else 400))
+            y += 30
+        b.append(t(68, y + 12, "+ 22 more GitHub tools", size=11, color=SOFT, italic=True))
+        y += 22
+        for n in fs:
+            b.append(f'<rect x="58" y="{y}" width="250" height="26" rx="7" fill="{ORANGE}" stroke="{INK}" stroke-width="1"/>')
+            b.append(t(68, y + 18, ("filesystem_" if pre else "") + n, size=11.5, font=MONO))
+            y += 30
+        b.append(t(68, y + 12, "+ 11 more filesystem tools", size=11, color=SOFT, italic=True))
+    # clients + servers + outside world (from step 3)
+    if step >= 3:
+        for y, name, srv, colr, outside in ((300, "client 1", "GitHub MCP server", BLUE, "github.com"), (470, "client 2", "Filesystem MCP server", ORANGE, "your project folder")):
+            b.append(f'<rect x="335" y="{y}" width="130" height="50" rx="9" fill="#FFFFFF" stroke="{INK}" stroke-width="1.4"/>')
+            b.append(t(400, y + 31, name, size=13, weight=800, anchor="middle", font=MONO))
+            b.append(f'<line x1="465" y1="{y + 25}" x2="580" y2="{y + 25}" stroke="{SOFT}" stroke-width="3" stroke-dasharray="2 5" stroke-linecap="round"/>')
+            b.append(t(522, y + 47, "stdio", size=11, anchor="middle", color=SOFT))
+            b.append(f'<rect x="580" y="{y - 20}" width="220" height="90" rx="12" fill="{colr}" stroke="{INK}" stroke-width="1.8"/>')
+            b.append(t(690, y + 18, srv, size=14, weight=800, anchor="middle"))
+            b.append(t(690, y + 42, "started by npx", size=11.5, anchor="middle", color=SOFT))
+            b.append(f'<line x1="800" y1="{y + 25}" x2="845" y2="{y + 25}" stroke="{SOFT}" stroke-width="2"/>')
+            b.append(f'<rect x="845" y="{y - 10}" width="135" height="70" rx="10" fill="#FFFFFF" stroke="{INK}" stroke-width="1.3"/>')
+            b.append(t(912, y + 22, outside, size=12.5 if len(outside) < 12 else 11, weight=800, anchor="middle"))
+            b.append(t(912, y + 42, "HTTPS + token" if y == 300 else "only this folder", size=11, anchor="middle", color=SOFT))
+        if step == 3:
+            b.append(t(690, 255, "2 new programs are running", size=13, weight=800, anchor="middle", color=ACCENT))
+    # packets
+    for x1, y1, x2, y2, txt in MCP_PACKETS.get(step, []):
+        kk = 1.0 if st.get("arrived") else (0.0 if k is None else k)
+        b.append(_packet(x1, y1, x2, y2, kk, txt))
+    return "".join(b)
+
+
+def mcp_timeline():
+    f = [({"step": 0}, 3500)]
+    for n in range(1, 13):
+        if n in MCP_PACKETS:
+            f.append(({"step": n}, 1300))
+            for k in (0.25, 0.5, 0.75):
+                f.append(({"step": n, "k": k}, 150))
+            f.append(({"step": n, "arrived": True}, 2400))
+        else:
+            f.append(({"step": n}, 3800 if n in (2, 7, 8) else 3200))
+    f.append(({"step": 12}, 2500))
+    return f
+
+
 ANIMATIONS = {
     "two-stages": (timeline, frame, "capstone/capstone-two-stages-animated.gif"),
     "tool-calling": (tc_timeline, tc_frame, "02-agentic-ai/tool-calling-animated.gif"),
+    "mcp": (mcp_timeline, mcp_frame, "capstone/capstone-mcp-animated.gif"),
 }
 
 
