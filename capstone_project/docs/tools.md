@@ -166,4 +166,4 @@ What the tools already do well:
 
 ---
 
-[← Memory](memory.md) · [Architecture](architecture.md) · [Roadmap](roadmap.md)
+[← Memory](memory.md) · [Architecture](architecture.md) · [Roadmap](roadmap.md) · [Next: MCP →](mcp.md)

@@ -47,6 +47,20 @@ docker compose up -d          # starts Elasticsearch + Neo4j (Docker Desktop mus
 > BM25 vectors, so it needs internet once. ChromaDB vs. Qdrant, and semantic vs. hybrid:
 > [Vector stores](vector-stores.md).
 
+### MCP servers (GitHub, filesystem)
+
+my_claude starts two MCP servers at start-up ([how it works](mcp.md)). They need:
+
+| Need | Why | Check / set |
+|---|---|---|
+| **Node.js** | The servers run with `npx` | `node --version` |
+| `GITHUB_TOKEN` in `.env` | The GitHub server logs in with it | A fine-grained token at <https://github.com/settings/tokens>, only the repos you need |
+| Internet, the **first** time | `npx` downloads both servers (can take a minute) | Later starts are fast |
+
+> ⚠️ If a server can't start (no Node.js, no internet), my_claude doesn't start either today
+> ([issue 33](roadmap.md#known-issues)). To run without MCP for now, empty the `mcp_servers` list in
+> `my_claude/mcp_servers.json` (`"mcp_servers": {}`).
+
 ## 2. Run it
 
 ![Two ways to run my_claude: inside capstone_project with uv run, or installed as a tool from any project](../../docs/assets/images/capstone/capstone-run-modes.svg)
@@ -122,7 +136,8 @@ docker compose down           # stop them (data is kept)
 | File | Holds | Committed? | Example |
 |---|---|---|---|
 | `my_claude/config.yaml` | Settings that are safe to share | ✅ Yes | LLM `provider: openai`, `model: gpt-4o`, embedding model, `vector_store.provider`, `rag.mode`, `retrieval_mode` |
-| `.env` | **Secrets** | ❌ Never | `OPENAI_API_KEY`, `QDRANT_URL`, `QDRANT_API_KEY`, `NEO4J_PASSWORD` |
+| `.env` | **Secrets** | ❌ Never | `OPENAI_API_KEY`, `QDRANT_URL`, `QDRANT_API_KEY`, `NEO4J_PASSWORD`, `GITHUB_TOKEN` |
+| `my_claude/mcp_servers.json` | Which MCP servers to start; secrets only as `${…}` placeholders | ✅ Yes | `"env": {"GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}"}` |
 
 To switch the LLM to Claude: in `config.yaml` set `llm.provider: anthropic` and a Claude model
 name, and put `ANTHROPIC_API_KEY` in `.env`.

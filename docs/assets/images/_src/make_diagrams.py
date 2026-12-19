@@ -2933,7 +2933,113 @@ def capstone_tools_trace():
     svg(W, H, b, "capstone-tools-trace", CAP, "Adding a docstring takes four tool calls: search_codebase finds task_service.py lines 36 to 63, read_file reads all 138 lines, write_file writes the file back with the docstring, and run_in_directory checks it compiles. write_file replaces the whole file, so reading first matters.")
 
 
+# ---------------------------------------------------------------------------
+# Capstone: MCP in my_claude
+# ---------------------------------------------------------------------------
+def capstone_mcp_big_picture():
+    W, H = 1100, 640
+    b = title(W, "MCP in my_claude: tools other people wrote, plugged in", "my_claude starts 2 MCP servers on your laptop and talks to each one through a pipe (stdio).")
+    # host
+    b += note(30, 120, 420, 440, YELLOW, rot=0, tape=False)
+    b += t(240, 152, "my_claude = the HOST", size=18, weight=800, anchor="middle")
+    b += _pillbox(55, 170, 370, 54, "LLM (gpt-4o)", PURPLE, size=15, sub="sees all 48 tools, picks one")
+    b += f'<rect x="55" y="240" width="370" height="96" rx="10" fill="#FFFFFF" stroke="{INK}" stroke-width="1.4"/>'
+    b += t(70, 263, "the agent's tools list", size=13, weight=800)
+    b += f'<rect x="70" y="275" width="105" height="48" rx="8" fill="{GREEN}" stroke="{INK}" stroke-width="1.1"/>' + t(122, 296, "8 ours", size=13, weight=800, anchor="middle") + t(122, 314, "search, files…", size=10.5, anchor="middle", color=SOFT)
+    b += f'<rect x="183" y="275" width="115" height="48" rx="8" fill="{BLUE}" stroke="{INK}" stroke-width="1.1"/>' + t(240, 296, "26 GitHub", size=13, weight=800, anchor="middle") + t(240, 314, "issues, PRs…", size=10.5, anchor="middle", color=SOFT)
+    b += f'<rect x="306" y="275" width="108" height="48" rx="8" fill="{ORANGE}" stroke="{INK}" stroke-width="1.1"/>' + t(360, 296, "14 filesystem", size=12.5, weight=800, anchor="middle") + t(360, 314, "read, edit, tree…", size=10.5, anchor="middle", color=SOFT)
+    b += f'<rect x="55" y="352" width="370" height="190" rx="10" fill="#FFFFFF" stroke="{INK}" stroke-width="1.4"/>'
+    b += t(70, 376, "MultiServerMCPClient", size=13.5, weight=800, font=MONO)
+    b += t(70, 396, "(mcp/mcp_client.py): one client per server", size=12, color=SOFT)
+    for i, (n, col) in enumerate((("client → github", BLUE), ("client → filesystem", ORANGE))):
+        y = 415 + i * 62
+        b += f'<rect x="70" y="{y}" width="230" height="46" rx="8" fill="{col}" stroke="{INK}" stroke-width="1.2"/>'
+        b += t(185, y + 29, n, size=13, weight=800, anchor="middle", font=MONO)
+    # servers
+    b += f'<rect x="490" y="120" width="300" height="440" rx="14" fill="{GREEN}" opacity="0.3"/>'
+    b += t(640, 145, "ON YOUR LAPTOP (started by npx)", size=12.5, weight=800, anchor="middle", color=GOOD)
+    servers = [(170, "GitHub MCP server", "@modelcontextprotocol/server-github", BLUE, "26 tools"), (390, "Filesystem MCP server", "@modelcontextprotocol/server-filesystem", ORANGE, "14 tools")]
+    for y, name, pkg, col, n in servers:
+        b += f'<rect x="510" y="{y}" width="260" height="120" rx="12" fill="{col}" stroke="{INK}" stroke-width="1.8"/>'
+        b += t(640, y + 30, name, size=15, weight=800, anchor="middle")
+        b += t(640, y + 52, pkg, size=9.5, anchor="middle", font=MONO, color=SOFT)
+        b += t(640, y + 82, n, size=14, weight=800, anchor="middle")
+        b += t(640, y + 104, "a separate program (Node.js)", size=11.5, anchor="middle", color=SOFT)
+    b += arrow(302, 438, 507, 230, width=2.2)
+    b += arrow(302, 500, 507, 450, width=2.2)
+    b += t(445, 390, "stdio", size=13, weight=800, anchor="middle", color=ACCENT)
+    b += t(445, 407, "(pipes)", size=11.5, anchor="middle", color=ACCENT)
+    # outside
+    b += note(830, 150, 245, 150, "#FFFFFF", rot=0.6)
+    b += t(952, 185, "github.com API", size=15, weight=800, anchor="middle")
+    b += t(952, 210, ["your repos, issues, PRs", "uses GITHUB_TOKEN", "from .env"], size=12.5, anchor="middle", color=SOFT)
+    b += arrow(772, 230, 828, 230, width=2.2)
+    b += t(800, 220, "HTTPS", size=10.5, anchor="middle", color=SOFT)
+    b += note(830, 370, 245, 150, "#FFFFFF", rot=-0.6)
+    b += i_doc(952, 405, 0.8)
+    b += t(952, 450, "your project folder", size=15, weight=800, anchor="middle")
+    b += t(952, 473, ["only ${CWD}: outside it,", "\"Access denied\""], size=12.5, anchor="middle", color=SOFT)
+    b += arrow(772, 450, 828, 450, width=2.2)
+    b += note(30, 575, 1040, 48, "#FFFFFF", rot=0, tape=False)
+    b += t(550, 605, "We wrote 0 lines of GitHub code: the server already has the tools. my_claude only plugs it in.", size=14.5, weight=800, anchor="middle")
+    svg(W, H, b, "capstone-mcp-big-picture", CAP, "my_claude is the host: its LLM sees 48 tools, 8 of ours, 26 from GitHub and 14 from the filesystem server. A MultiServerMCPClient holds one client per server and talks over stdio pipes to two server programs started with npx on your laptop; the GitHub server calls the github.com API with GITHUB_TOKEN, the filesystem server can only touch the project folder.")
+
+
+def capstone_mcp_files():
+    W, H = 1100, 660
+    b = title(W, "The MCP files, and what each one does", "Read top to bottom: from a JSON list of servers to 40 extra tools in the agent.")
+    rows = [("1", "mcp_servers.json", "WHAT to start", ['"github": {"command": "npx",', '  "args": ["-y", "@modelcontextprotocol/server-github"],', '  "env": {"GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}"}}'], YELLOW,
+             "a list, like a shopping list. No secrets: only ${…} placeholders"),
+            ("2", "mcp/mcp_config.py", "FILL the ${…}", ['${GITHUB_TOKEN}  →  the token in capstone_project/.env', '${CWD}          →  the folder you started my_claude in'], PINK,
+             "so the JSON can be committed safely"),
+            ("3", "mcp/mcp_client.py", "START + ASK", ['client = MultiServerMCPClient(configs, tool_name_prefix=True)', 'tools = await client.get_tools()   # 26 + 14 = 40'], BLUE,
+             "starts each server, asks tools/list, wraps each as a LangChain tool"),
+            ("4", "agent/factory.py", "MERGE", ['tools = [search_codebase, …our 8…, *mcp_tools]   # 48', 'create_agent(llm, tools=tools, …)'], GREEN,
+             "to the LLM, an MCP tool looks just like ours"),
+            ("5", "main.py", "ONCE, at start-up", ['agent = await build_agent(checkpointer)   # in initialize()', 'response = await agent.ainvoke(...)        # every /ask'], PURPLE,
+             "servers start once, not per question; async because of the pipes")]
+    for i, (n, f, job, code, col, why) in enumerate(rows):
+        y = 118 + i * 102
+        b += badge(50, y + 42, n, r=18, fill=ORANGE)
+        b += f'<rect x="80" y="{y}" width="230" height="86" rx="10" fill="{col}" stroke="{INK}" stroke-width="1.5"/>'
+        b += t(195, y + 36, f, size=13.5, weight=800, anchor="middle", font=MONO)
+        b += t(195, y + 62, job, size=15, weight=800, anchor="middle")
+        b += f'<rect x="325" y="{y}" width="745" height="86" rx="10" fill="#FFFFFF" stroke="#D6CCB8" stroke-width="1.5"/>'
+        for k, line in enumerate(code):
+            b += t(340, y + 22 + k * 19, line, size=11.5, font=MONO)
+        b += t(340, y + 22 + len(code) * 19 + 4, "→ " + why, size=12.5, color=SOFT, italic=True)
+        if i < 4:
+            b += arrow(50, y + 62, 50, y + 120, width=1.8)
+    svg(W, H, b, "capstone-mcp-files", CAP, "The MCP files in order: mcp_servers.json lists what to start with placeholders; mcp_config.py fills GITHUB_TOKEN from .env and CWD with the current folder; mcp_client.py starts the servers and gets 40 tools with name prefixes; agent/factory.py merges them with our 8 tools; main.py builds the agent once at start-up, async.")
+
+
+def capstone_mcp_prefix():
+    W, H = 1100, 520
+    b = title(W, "Why tool_name_prefix=True? Two tools with one name", "The filesystem server has read_file, write_file, list_directory… and so do we.")
+    for i, (x, col, head, hc) in enumerate([(30, "#FFFFFF", "WITHOUT the prefix", BAD), (565, GREEN, "WITH tool_name_prefix=True", GOOD)]):
+        b += note(x, 120, 505, 300, col, rot=(-0.4, 0.4)[i], tape=False)
+        b += t(x + 252, 152, head, size=17, weight=800, anchor="middle", color=hc)
+        b += t(x + 25, 190, "ours", size=12.5, weight=800, color=SOFT) + t(x + 270, 190, "from the MCP server", size=12.5, weight=800, color=SOFT)
+        for k, nm in enumerate(["read_file", "write_file", "list_directory"]):
+            y = 205 + k * 50
+            b += f'<rect x="{x + 20}" y="{y}" width="190" height="38" rx="8" fill="{GREEN}" stroke="{INK}" stroke-width="1.2"/>' + t(x + 115, y + 25, nm, size=13, font=MONO, weight=800, anchor="middle")
+            mcp = nm if i == 0 else "filesystem_" + nm
+            b += f'<rect x="{x + 265}" y="{y}" width="220" height="38" rx="8" fill="{ORANGE}" stroke="{INK}" stroke-width="1.2"/>' + t(x + 375, y + 25, mcp, size=12 if i else 13, font=MONO, weight=800, anchor="middle")
+            b += t(x + 237, y + 26, "=" if i == 0 else "≠", size=20, weight=800, anchor="middle", color=BAD if i == 0 else GOOD)
+        if i == 0:
+            b += cross(x + 40, 385, 0.8) + t(x + 62, 391, ["Same name: the LLM can't tell them apart,", "and one silently replaces the other."], size=13, weight=700)
+        else:
+            b += check(x + 40, 385, 0.8) + t(x + 62, 391, ["Every name is unique: <server>_<tool>,", "e.g. github_create_issue."], size=13, weight=700)
+    b += note(30, 440, 1040, 62, YELLOW, rot=0, tape=False)
+    b += t(550, 466, "Still a catch: now there are TWO tools that read a file (ours and filesystem_). Same job, different", size=14, weight=800, anchor="middle")
+    b += t(550, 488, "argument names (directory vs. path), so the LLM can mix them up. Keep one set (roadmap issue 26).", size=14, weight=800, anchor="middle")
+    svg(W, H, b, "capstone-mcp-prefix", CAP, "Without tool_name_prefix our read_file, write_file and list_directory have the same names as the filesystem server's tools, so one replaces the other. With the prefix they become filesystem_read_file and so on. But there are still two sets of file tools with different argument names, so keeping one set is better.")
+
+
 if __name__ == "__main__":
+    capstone_mcp_big_picture()
+    capstone_mcp_files()
+    capstone_mcp_prefix()
     capstone_tools_why()
     capstone_toolbox()
     capstone_tools_trace()
