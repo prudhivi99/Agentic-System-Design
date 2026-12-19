@@ -16,6 +16,7 @@ Outputs (see ANIMATIONS at the bottom):
     docs/assets/images/capstone/capstone-two-stages-animated.gif
     docs/assets/images/02-agentic-ai/tool-calling-animated.gif
     docs/assets/images/capstone/capstone-mcp-animated.gif
+    docs/assets/images/capstone/capstone-flow-animated.gif   (the whole flow, steps 1-14)
 """
 
 import json
@@ -540,10 +541,195 @@ def mcp_timeline():
     return f
 
 
+# ---------------------------------------------------------------------------
+# The whole my_claude flow: start-up (steps 1-6, once) and one /ask (steps 7-14)
+# ---------------------------------------------------------------------------
+# component boxes: name -> (x, y, w, h)
+FB = {
+    "you": (30, 135, 175, 90), "app": (255, 135, 225, 90), "llm": (530, 135, 205, 90), "mem": (785, 135, 185, 90),
+    "tools": (255, 262, 480, 112), "mcp": (785, 262, 185, 112),
+    "files": (30, 410, 175, 108), "idx": (255, 410, 225, 108), "qd": (530, 410, 205, 108),
+}
+FLOW_TEXT = {
+    0: ("The whole my_claude flow", "Steps 1–6 happen once at start-up. Steps 7–14 happen on every question."),
+    1: ("1 · You type my_claude", "main.py starts the chat loop."),
+    2: ("2 · Open the memory", "One SQLite connection to .memory/memory.db for the whole run."),
+    3: ("3 · Cut the files into chunks", "One chunk per function or class (tree-sitter). Text files: a sliding window."),
+    4: ("4 · Embed + BM25 → Qdrant", "Each chunk gets a meaning vector and keyword counts. Skipped if Qdrant has chunks."),
+    5: ("5 · Start the MCP servers, build the agent", "2 servers start once (npx). Agent = LLM + 8 + 26 + 14 = 48 tools + memory."),
+    6: ("6 · Pick the session → Ready", "Your session id from .memory/current_session. Now it waits for you."),
+    7: ("7 · You ask a question", "The question is NOT searched yet, and never chunked."),
+    8: ("8 · Question + history + 48 tools → LLM", "The chat history comes from memory. The tool list is sent on EVERY call."),
+    9: ("9 · The LLM decides", "It can only write text, so it answers with a tool call: the brain picks."),
+    10: ("10 · The app runs the tool", "search_codebase turns the query into a vector + BM25 counts (same model as step 4)."),
+    11: ("11 · Hybrid search → top 5 chunks", "Meaning list + keyword list, merged with RRF. The 5 best chunks come back."),
+    12: ("12 · Chunks → LLM: enough?", "Not enough? It calls another tool (back to step 9). Enough? It writes the answer."),
+    13: ("13 · The answer", "The app prints it as Markdown in your terminal."),
+    14: ("14 · Save to memory", "Question, tool calls and answer are saved. Over 4,000 tokens: old ones → 1 summary, last 6 kept."),
+}
+STRIP = ["start", "memory", "chunk", "embed", "MCP", "ready", "ask", "→ LLM", "decide", "tool", "search", "enough?", "answer", "save"]
+
+
+# Each message: (x1, y1, x2, y2, sag, label[, stop]). It travels along a curved arrow through the gaps
+# between boxes (sag = how far the middle bends down; negative = up) and stops in the middle,
+# so the label never covers a box.
+FLOW_PACKETS = {
+    1: [(130, 225, 330, 225, 20, "my_claude")],
+    2: [(455, 225, 820, 225, 26, "open memory.db", 0.65)],
+    3: [(150, 410, 300, 410, -20, "auth.py, billing.py…")],
+    4: [(420, 410, 580, 410, -20, "chunk + vector")],
+    5: [(367, 225, 367, 262, 0, "8 + 40 tools"), (470, 225, 877, 262, 0, "npx …", 0.8)],
+    6: [(820, 225, 455, 225, 26, "session id", 0.35)],
+    7: [(130, 225, 330, 225, 20, "/ask what does…")],
+    8: [(820, 225, 455, 225, 26, "history", 0.35), (400, 225, 620, 225, 18, "Q + history + tools")],
+    9: [(620, 225, 400, 225, 18, "search_codebase(…)")],
+    10: [(367, 225, 367, 262, 0, "run search_codebase"), (600, 374, 620, 410, 0, "\"AuthService login\"")],
+    11: [(560, 410, 540, 374, 0, "top 5 chunks")],
+    12: [(400, 225, 620, 225, 18, "5 chunks")],
+    13: [(620, 225, 400, 225, 18, "the answer"), (330, 225, 130, 225, 20, "AuthService…")],
+    14: [(455, 225, 820, 225, 26, "Q + tools + answer", 0.65)],
+}
+
+
+def _qpos(x1, y1, x2, y2, sag, k):
+    cx, cy = (x1 + x2) / 2, (y1 + y2) / 2 + 2 * sag
+    return ((1 - k) ** 2 * x1 + 2 * (1 - k) * k * cx + k * k * x2, (1 - k) ** 2 * y1 + 2 * (1 - k) * k * cy + k * k * y2)
+
+
+def _qpath(x1, y1, x2, y2, sag, color, width, dashed=False):
+    cx, cy = (x1 + x2) / 2, (y1 + y2) / 2 + 2 * sag
+    dash = ' stroke-dasharray="5 5"' if dashed else ""
+    return (f'<path d="M{x1},{y1} Q{cx},{cy} {x2},{y2}" fill="none" stroke="{color}" stroke-width="{width}" '
+            f'stroke-linecap="round"{dash} marker-end="url(#head)"/>')
+
+
+def _label(px, py, txt, stroke=ACCENT):
+    w = len(txt) * 7.4 + 22
+    return (f'<rect x="{px - w / 2:.0f}" y="{py - 14:.0f}" width="{w:.0f}" height="28" rx="14" fill="#FFFFFF" stroke="{stroke}" stroke-width="2.4"/>'
+            + t(px, py + 5, txt, size=12.5, weight=800, anchor="middle"))
+
+
+ACTIVE = {1: {"you", "app"}, 2: {"app", "mem"}, 3: {"files", "idx"}, 4: {"idx", "qd"}, 5: {"app", "tools", "mcp"},
+          6: {"app", "mem"}, 7: {"you", "app"}, 8: {"app", "llm", "mem", "tools"}, 9: {"llm"}, 10: {"app", "tools", "qd"},
+          11: {"qd"}, 12: {"app", "llm"}, 13: {"llm", "app", "you"}, 14: {"app", "mem"}}
+
+
+def _fbox(name, col, title_, lines, active, dim):
+    x, y, w, h = FB[name]
+    stroke, sw = (ACCENT, 3.4) if active else (INK, 1.5)
+    op = ' opacity="0.45"' if dim else ""
+    out = f'<g{op}><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="{col}" stroke="{stroke}" stroke-width="{sw}"/>'
+    out += t(x + 14, y + 25, title_, size=14.5, weight=800)
+    for i, (ln, mono) in enumerate(lines):
+        out += t(x + 14, y + 47 + i * 19, ln, size=11.5 if mono else 12, font=MONO if mono else FONT, color=INK if mono else SOFT)
+    return out + "</g>"
+
+
+def flow_frame(st):
+    step, k = st["step"], st.get("k")
+    b = []
+    start = step <= 6
+    label = "START-UP · once" if start else "/ask · every question"
+    col = GREEN if start else BLUE
+    if step:
+        b.append(f'<rect x="30" y="16" width="{len(label) * 8.6 + 30:.0f}" height="28" rx="14" fill="{col}" stroke="{INK}" stroke-width="1.5"/>')
+        b.append(t(45, 35, label, size=13.5, weight=800))
+    head, sub = FLOW_TEXT[step]
+    b.append(t(30, 80, head, size=23, weight=800))
+    b.append(t(30, 108, sub, size=14.5, color=SOFT))
+    act = ACTIVE.get(step, set())
+    built = step >= 5 or step == 0
+    indexed = step >= 4 or step == 0
+    # boxes
+    you_lines = [("> my_claude", True)] if 1 <= step <= 6 else [("> /ask what does auth", True), ("  service do?", True)]
+    if step == 13 or step == 14:
+        you_lines = [("AuthService: register,", True), ("login, logout, …", True)]
+    if step == 0:
+        you_lines = [("types commands", False)]
+    b.append(_fbox("you", "#FFFFFF", "YOU · terminal", you_lines, "you" in act, False))
+    b.append(_fbox("app", YELLOW, "APP = the hands", [("main.py + agent loop", False), ("runs what the LLM asks", False)], "app" in act, False))
+    llm_lines = [("gpt-4o", True), ("decides · writes answers", False)]
+    if step == 9:
+        llm_lines = [("→ search_codebase(", True), ('   "AuthService login")', True)]
+    if step == 12:
+        llm_lines = [("enough? yes → answer", True), ("no → another tool (9)", True)]
+    b.append(_fbox("llm", PURPLE, "LLM = the brain", llm_lines, "llm" in act, step in range(1, 5)))
+    b.append(_fbox("mem", PINK, "MEMORY", [(".memory/memory.db", True), ("chat history by thread_id", False)], "mem" in act, step == 1))
+    # tools panel
+    x, y, w, h = FB["tools"]
+    dim = not built
+    stroke, sw = (ACCENT, 3.4) if "tools" in act else (INK, 1.5)
+    b.append(f'<g{" opacity=\"0.45\"" if dim else ""}><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="#FFFFFF" stroke="{stroke}" stroke-width="{sw}"/>')
+    b.append(t(x + 14, y + 24, "TOOLS the LLM can ask for" + ("  ·  48" if built else ""), size=14.5, weight=800))
+    groups = [("ours (8)", "search_codebase, read_file, run_command…", GREEN), ("GitHub MCP (26)", "github_list_issues, github_create_issue…", BLUE),
+              ("filesystem MCP (14)", "filesystem_read_text_file, …_edit_file…", ORANGE)]
+    for i, (gname, ex, gc) in enumerate(groups):
+        if i > 0 and not built:
+            continue
+        gy = y + 36 + i * 24
+        hot = step == 10 and i == 0
+        b.append(f'<rect x="{x + 14}" y="{gy}" width="{w - 28}" height="21" rx="6" fill="{gc}" stroke="{ACCENT if hot else INK}" stroke-width="{3 if hot else 0.8}"/>')
+        b.append(t(x + 24, gy + 15, gname, size=11.5, weight=800) + t(x + 160, gy + 15, ex, size=10.8, font=MONO))
+    b.append("</g>")
+    b.append(_fbox("mcp", ORANGE, "MCP SERVERS", [("github  (npx, stdio)", True), ("filesystem", True), ("start once, stay on", False)], "mcp" in act, not built))
+    b.append(_fbox("files", "#FFFFFF", "PROJECT FILES", [("auth.py", True), ("billing.py", True), ("task_service.py …", True)], "files" in act, step >= 7))
+    idx_lines = [("1 chunk per function", False), ("or class (tree-sitter)", False), ("→ embed + BM25", False)]
+    b.append(_fbox("idx", GREEN, "INDEXER", idx_lines, "idx" in act, step >= 7 or step in (1, 2)))
+    qd_lines = [("vectors (meaning)", False), ("+ BM25 (exact words)", False), ("hybrid → RRF → top 5", False)] if indexed or step == 3 else [("empty", False)]
+    b.append(_fbox("qd", BLUE, "QDRANT", qd_lines, "qd" in act, step in (1, 2, 3)))
+    # loop arrow LLM <-> tools for /ask
+    if step == 6:
+        b.append(f'<rect x="530" y="160" width="205" height="40" rx="20" fill="{GREEN}" stroke="{GOOD}" stroke-width="2"/>' + t(632, 186, "✓ Ready", size=16, weight=800, anchor="middle", color=GOOD))
+    if step == 14:
+        b.append(t(877, 252, "summary + last 6", size=12, weight=800, anchor="middle", color=ACCENT))
+    # messages: the arrow appears, the label slides to its middle
+    for x1, y1, x2, y2, sag, txt, *at in FLOW_PACKETS.get(step, []):
+        stop = at[0] if at else 0.5  # where the label stops on the arrow
+        kk = stop if st.get("arrived") else stop * (0.0 if k is None else k)
+        b.append(_qpath(x1, y1, x2, y2, sag, ACCENT, 2.6))
+        b.append(_label(*_qpos(x1, y1, x2, y2, sag, kk), txt))
+    if step == 0:  # overview: every arrow at once, with its step numbers
+        groups = {}
+        for n, msgs in FLOW_PACKETS.items():
+            for x1, y1, x2, y2, sag, _, *at in msgs:
+                b.append(_qpath(x1, y1, x2, y2, sag, SOFT, 1.6, dashed=True))
+                mx, my = _qpos(x1, y1, x2, y2, sag, at[0] if at else 0.5)
+                groups.setdefault((round(mx / 20), round(my / 20)), [mx, my, []])[2].append(n)
+        for mx, my, ns in groups.values():
+            b.append(_label(mx, my, ", ".join(str(n) for n in sorted(set(ns))), stroke=INK))
+    # step strip
+    b.append(f'<line x1="45" y1="580" x2="955" y2="580" stroke="#D6CCB8" stroke-width="3"/>')
+    for i, word in enumerate(STRIP):
+        n = i + 1
+        cx = 45 + i * 70
+        done = step == 0 or n <= step
+        fill = (GREEN if n <= 6 else BLUE) if done else "#FFFFFF"
+        r = 15 if n == step else 12
+        b.append(f'<circle cx="{cx}" cy="580" r="{r}" fill="{fill}" stroke="{ACCENT if n == step else INK}" stroke-width="{3 if n == step else 1.3}"/>')
+        b.append(t(cx, 584.5, str(n), size=11.5, weight=800, anchor="middle"))
+        b.append(t(cx, 612, word, size=11.5, weight=800 if n == step else 400, anchor="middle", color=INK if n == step else SOFT))
+    b.append(t(255, 552, "start-up · once", size=12, weight=800, anchor="middle", color=GOOD))
+    b.append(t(675, 552, "/ask · every question (9 → 12 can repeat)", size=12, weight=800, anchor="middle", color="#1D4ED8"))
+    b.append(f'<line x1="465" y1="545" x2="465" y2="625" stroke="#D6CCB8" stroke-width="2" stroke-dasharray="4 4"/>')
+    return "".join(b)
+
+
+def flow_timeline():
+    f = [({"step": 0}, 4000)]
+    for n in range(1, 15):
+        f.append(({"step": n}, 1200))
+        for k in (0.25, 0.5, 0.75):
+            f.append(({"step": n, "k": k}, 140))
+        f.append(({"step": n, "arrived": True}, 3200 if n in (5, 8, 9, 11, 12, 14) else 2500))
+    f.append(({"step": 0}, 4000))
+    return f
+
+
 ANIMATIONS = {
     "two-stages": (timeline, frame, "capstone/capstone-two-stages-animated.gif"),
     "tool-calling": (tc_timeline, tc_frame, "02-agentic-ai/tool-calling-animated.gif"),
     "mcp": (mcp_timeline, mcp_frame, "capstone/capstone-mcp-animated.gif"),
+    "flow": (flow_timeline, flow_frame, "capstone/capstone-flow-animated.gif"),
 }
 
 

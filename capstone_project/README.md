@@ -22,18 +22,16 @@
 
 ## Architecture at a glance
 
-![my_claude in one picture: start-up steps A to C, then the /ask steps 1 to 9](../docs/assets/images/capstone/capstone-big-picture.svg)
+![Animation of the whole my_claude flow: start-up steps 1 to 6 (start, open memory, chunk, embed into Qdrant, start MCP servers and build the agent, ready), then the /ask steps 7 to 14 (ask, question + history + tools to the LLM, the LLM decides, the app runs the tool, hybrid search returns the top 5 chunks, enough?, answer, save to memory)](../docs/assets/images/capstone/capstone-flow-animated.gif)
 
-**A–C** run once at start-up (start, initialize, index). **1–9** run on every `/ask`: you →
-`main.py` → orchestrator → agent factory → LLM + tool → retriever → vector store, and the
-answer comes back. Each step explained: [Architecture](docs/architecture.md#the-whole-system-in-one-picture).
+**1–6** run once at start-up; **7–14** run on every `/ask`. The LLM is the **brain** (it decides
+which tool to use); the app is the **hands** (it runs the tool and sends the result back). Each
+step explained, with the code: [Architecture](docs/architecture.md#the-whole-system-in-one-picture).
 
 ![my_claude architecture: chat loop on top of context, LLM and support components; built parts solid, planned parts dashed](../docs/assets/images/capstone/capstone-architecture.svg)
 
 Solid boxes are built; dashed boxes are planned. How each part works, the code map and the
 `/ask` flow step by step: [Architecture](docs/architecture.md).
-
-![The /ask flow in 9 steps across you, main.py, agent, LLM and the retriever with the vector store](../docs/assets/images/capstone/capstone-ask-flow.svg)
 
 Chunks are stored in **Qdrant** (default: hybrid search, meaning + exact words) or
 **ChromaDB** (meaning only, no setup); `config.yaml` picks. The difference, with diagrams:

@@ -3274,7 +3274,7 @@ if __name__ == "__main__":
     capstone_breakpoints()
     capstone_two_stages()
     capstone_library()
-    capstone_big_picture()
+    # capstone_big_picture()  # replaced by the animated GIF "flow" in make_animations.py
     capstone_chroma_vs_qdrant()
     capstone_semantic_vs_hybrid()
     capstone_store_switch()
