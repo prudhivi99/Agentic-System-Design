@@ -75,7 +75,9 @@ per chunk, and Qdrant merges the two searches with RRF ([why, and how it works](
 
 📚 Learned in: [RAG Part D](../../docs/concepts/01-rag/12-why-evaluation-metrics.md), course section 4
 
-## Known issues (from the code review)
+## Known issues
+
+Found in code reviews and while testing.
 
 | # | Issue | Why it matters | Suggested fix |
 |---|---|---|---|

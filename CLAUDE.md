@@ -11,6 +11,8 @@ explain the "why", not just the "what".
 - `modules/README.md`: all modules side by side, step by step (load, chunk, index, search, LLM).
   When adding a module, add its section, its row in the summary table and its row in the
   `modules_compared()` diagram.
+- `docs/concepts/00-ai-basics/` is the entry point for readers who know nothing about AI (what an
+  LLM is, the "four gaps" map). Keep it free of jargon; other paths can link back to it.
 - `docs/concepts/NN-topic/`: a learning path per topic: a `README.md` (reading order, a
   one-page overview diagram, a self-check list) plus numbered pages `01-xxx.md`, `02-xxx.md`.
   Theory only; no code needed to understand them.

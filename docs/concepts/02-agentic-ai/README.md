@@ -8,6 +8,7 @@ flowchart LR
     B --> C["3. Agentic RAG"]
     C --> D["4. Use cases, and when not to use agents"]
     D --> E["5. MCP"]
+    E --> F["6. MCP transports"]
 ```
 
 | # | Page | You will learn | Time |

@@ -7,8 +7,9 @@ The course has 5 sections. This page tracks each topic and links to where it's c
 **Status:** ✅ covered · 🟡 partly covered · ⚪ not started
 
 > Update the status as you go. When a topic gets its own page or module, link it here.
+> New to AI? Read [AI basics](concepts/00-ai-basics/README.md) first: it's the foundation for every section.
 
-## 1. Foundation + Knowledge Systems (week 1, current)
+## 1. Foundation + Knowledge Systems (weeks 1–2)
 
 | Topic | Status | Where |
 |---|---|---|
@@ -36,7 +37,7 @@ Learning path: [context engineering](concepts/04-context-engineering/README.md) 
 | Selective context loading | 🟡 | [Selection](concepts/04-context-engineering/01-what-is-context-engineering.md#the-5-techniques), [RAG over history](concepts/04-context-engineering/02-short-term-memory.md#more-ways-to-pick-what-to-send) |
 | Managing stale or conflicting context | 🟡 | [Pruning](concepts/04-context-engineering/01-what-is-context-engineering.md#the-5-techniques), [keeping LTM clean](concepts/04-context-engineering/03-long-term-memory.md#keep-it-clean-pruning) |
 
-## 3. Agent Systems + Harness Engineering
+## 3. Agent Systems + Harness Engineering (week 4, current)
 
 | Topic | Status | Where |
 |---|---|---|

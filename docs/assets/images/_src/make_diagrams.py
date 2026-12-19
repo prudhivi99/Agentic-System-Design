@@ -774,11 +774,11 @@ def course_roadmap():
         if i < 4:
             b += arrow(x + 192, 255, x + 208, 255)
     # you are here
-    b += f'<path d="M135,395 v-28" stroke="{ACCENT}" stroke-width="3" marker-end="url(#head)"/>'
-    b += note(45, 398, 190, 50, "#FFFFFF", rot=0, tape=False)
-    b += t(140, 429, "you are here: week 1", size=14, weight=800, anchor="middle", color=ACCENT)
+    b += f'<path d="M555,395 v-28" stroke="{ACCENT}" stroke-width="3" marker-end="url(#head)"/>'
+    b += note(460, 398, 190, 50, "#FFFFFF", rot=0, tape=False)
+    b += t(555, 429, "you are here: week 4", size=14, weight=800, anchor="middle", color=ACCENT)
     b += i_spark(1035, 140, 0.9, fill=ACCENT)
-    svg(W, H, b, "course-roadmap", "course", "The course has 5 sections: Foundation and Knowledge Systems, Context Engineering, Agent Systems and Harness Engineering, Production AI and LLMOps, and the AI coding agent capstone. Week 1 is section 1.")
+    svg(W, H, b, "course-roadmap", "course", "The course has 5 sections: Foundation and Knowledge Systems, Context Engineering, Agent Systems and Harness Engineering, Production AI and LLMOps, and the AI coding agent capstone. Week 4 is section 3.")
 
 
 # ---------------------------------------------------------------------------
@@ -3246,7 +3246,80 @@ def capstone_mcp_sessions():
     svg(W, H, b, "capstone-mcp-sessions", CAP, "Before: client.get_tools() made a new session for each tool call, so 3 calls meant 4 server starts (start-up plus one per call), each start, hello, call, stop. Now: one session per server, started once in initialize(), used for every call, and stopped on /exit or Ctrl+C. One start; calls took 0.00 to 0.02 seconds in our test.")
 
 
+# ---------------------------------------------------------------------------
+# 00 · AI basics (for readers who know nothing about AI yet)
+# ---------------------------------------------------------------------------
+BASICS = "00-ai-basics"
+
+
+def llm_next_word():
+    W, H = 1100, 600
+    b = title(W, "How an LLM writes: one small piece at a time", "It guesses the most likely next piece, adds it, and guesses again.")
+    # round 1
+    rows = [("The capital of France is", "Paris", [("Paris", 0.92), ("a", 0.03), ("the", 0.02), ("located", 0.01)]),
+            ("The capital of France is Paris", ".", [(".", 0.81), (",", 0.12), ("and", 0.04), ("!", 0.01)])]
+    for r, (prompt, pick, probs) in enumerate(rows):
+        y = 130 + r * 215
+        b += badge(50, y + 45, r + 1, r=17, fill=YELLOW)
+        b += note(80, y, 330, 92, "#FFFFFF", rot=(-0.5, 0.4)[r], tape=False)
+        b += t(98, y + 28, "text so far", size=12.5, weight=800, color=SOFT)
+        b += t(98, y + 58, prompt, size=15, weight=700, font=MONO if False else FONT)
+        b += arrow(415, y + 46, 470, y + 46)
+        b += note(475, y + 6, 150, 82, PURPLE, rot=0, tape=False)
+        b += i_brain(512, y + 47, 0.8, fill="#FFFFFF") + t(540, y + 42, "LLM", size=17, weight=800) + t(540, y + 62, "guesses", size=12, color=SOFT)
+        b += arrow(630, y + 46, 675, y + 46)
+        b += note(680, y - 8, 230, 140, "#FFFFFF", rot=0, tape=False)
+        b += t(695, y + 14, "how likely is each next piece?", size=11.5, weight=800, color=SOFT)
+        for i, (word, p) in enumerate(probs):
+            yy = y + 30 + i * 25
+            hot = i == 0
+            b += t(695, yy + 13, word, size=13, weight=800 if hot else 400, font=MONO)
+            b += f'<rect x="778" y="{yy + 2}" width="{max(3, p * 82):.0f}" height="14" rx="3" fill="{GREEN if hot else "#D6CCB8"}"/>'
+            b += t(895, yy + 13, f"{round(p * 100)}%", size=12, anchor="end", weight=800 if hot else 400)
+        b += arrow(915, y + 46, 955, y + 46)
+        b += f'<rect x="960" y="{y + 26}" width="110" height="40" rx="20" fill="{GREEN}" stroke="{INK}" stroke-width="1.6"/>'
+        b += t(1015, y + 52, f'adds "{pick}"', size=14, weight=800, anchor="middle")
+        if r == 0:
+            b += (f'<path d="M1015,{y + 68} V{y + 175} H245 V{y + 207}" fill="none" stroke="{ACCENT}" stroke-width="2.2" '
+                  f'stroke-dasharray="6 6" stroke-linejoin="round" marker-end="url(#head)"/>')
+            b += t(640, y + 196, "…and goes again with the longer text", size=13, weight=800, color=ACCENT, anchor="middle")
+    b += note(30, 512, 1040, 72, YELLOW, rot=0, tape=False)
+    b += t(550, 540, "That's all an LLM does: continue text. It learned which piece usually comes next by reading a huge amount of text.", size=14.5, weight=800, anchor="middle")
+    b += t(550, 564, "The pieces are called tokens (about ¾ of a word). The percentages here are made-up examples.", size=13.5, anchor="middle", color=SOFT)
+    svg(W, H, b, "llm-next-word", BASICS, "How an LLM writes: given the text 'The capital of France is', it scores every possible next piece (Paris 92%, a 3%, the 2%), adds the most likely one, and repeats with the longer text, which then gets a full stop. The percentages are made-up examples.")
+
+
+def llm_gaps():
+    W, H = 1100, 690
+    b = title(W, "What an LLM can't do alone, and what fixes it", "Every topic in this repo exists to fill one of these four gaps.")
+    # centre
+    b += note(400, 255, 300, 165, PURPLE, rot=0, tape=True)
+    b += i_brain(550, 300, 1.1, fill="#FFFFFF")
+    b += t(550, 352, "the LLM", size=22, weight=800, anchor="middle")
+    b += t(550, 376, "reads text in, writes text out", size=13.5, anchor="middle", color=SOFT)
+    b += t(550, 398, "(nothing else)", size=13.5, anchor="middle", color=SOFT)
+    gaps = [
+        (40, 125, YELLOW, "1", "It doesn't know YOUR data", "your code, your docs, today's numbers", "RAG: look it up, put it in the prompt", "01-rag · 03-graph-rag", (400, 290)),
+        (700, 125, PINK, "2", "It forgets everything", "each call starts from zero", "Memory: the app re-sends the chat history", "04-context-engineering", (700, 290)),
+        (40, 450, GREEN, "3", "It can't DO anything", "can't read files, run code, open a ticket", "Tools + agents: the app runs what the LLM asks", "02-agentic-ai (incl. MCP)", (400, 390)),
+        (700, 450, BLUE, "4", "You can't see if it works", "it sounds sure even when wrong", "Evals + tracing: test it, watch each step", "01-rag pages 12–15 · 05-llmops", (700, 390)),
+    ]
+    for x, y, col, n, gap, eg, fix, where, (ax, ay) in gaps:
+        b += note(x, y, 360, 165, col, rot=(-0.6 if x < 500 else 0.6), tape=False)
+        b += badge(x + 30, y + 32, n, r=17, fill="#FFFFFF")
+        b += cross(x + 70, y + 32, 0.75) + t(x + 90, y + 38, gap, size=16.5, weight=800)
+        b += t(x + 25, y + 66, eg, size=13, color=SOFT, italic=True)
+        b += check(x + 37, y + 99, 0.75) + t(x + 57, y + 104, fix, size=13.5, weight=800)
+        b += f'<rect x="{x + 25}" y="{y + 122}" width="310" height="28" rx="8" fill="#FFFFFF" stroke="{INK}" stroke-width="1.2"/>'
+        b += t(x + 180, y + 141, "learn it: " + where, size=12.5, anchor="middle", font=MONO)
+    b += note(250, 628, 600, 48, "#FFFFFF", rot=0, tape=False)
+    b += t(550, 658, "The capstone my_claude uses all four → capstone_project/", size=15, weight=800, anchor="middle")
+    svg(W, H, b, "llm-gaps", BASICS, "The LLM in the middle only reads text in and writes text out. Four gaps: 1. it doesn't know your data, fixed by RAG (01-rag, 03-graph-rag); 2. it forgets everything between calls, fixed by memory (04-context-engineering); 3. it can't do anything, fixed by tools and agents (02-agentic-ai, including MCP); 4. you can't see if it works, fixed by evals and tracing (01-rag pages 12 to 15, 05-llmops). The capstone my_claude uses all four.")
+
+
 if __name__ == "__main__":
+    llm_next_word()
+    llm_gaps()
     mcp_stdio()
     mcp_http()
     mcp_three_setups()

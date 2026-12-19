@@ -150,7 +150,20 @@ Finds by **connections**. → [Graph RAG learning path](../docs/concepts/03-grap
  Graph   stores CONNECTIONS and walks them (steps 2, 3–4 + 6)
 ```
 
-## Ideas for a module 05
+## Beyond RAG: module 06 (memory)
+
+Modules 01–05 change how the **right code is found** (gap 1 on the [big map](../docs/concepts/00-ai-basics/02-the-big-map.md)).
+Module 06 is about a different gap: the LLM **forgets** everything between calls. It has no
+load, chunk or index steps, so it isn't in the grid above. It compares two tiny chat loops:
+
+| | `1_stateless.py` | `2_stm_ram.py` |
+|---|---|---|
+| Sent on each call | System prompt + the new message | System prompt + the whole chat so far |
+| "What's my name?" after telling it | ❌ can't know | ✅ remembers (until you restart) |
+
+→ [Module 06](06-memory/README.md) · [Short-term memory](../docs/concepts/04-context-engineering/02-short-term-memory.md)
+
+## Ideas for the next RAG module
 
 Because each module changes one step, you can **combine** them:
 - AST chunks + hybrid search: better pieces *and* both kinds of search.

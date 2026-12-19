@@ -203,7 +203,7 @@ The Chroma "skip if the index already has chunks" check also moved from `main.py
 | Leaving `QDRANT_URL` empty with `provider: qdrant` | The client tries `localhost:6333` and start-up fails with a connection error | Fill in `.env`, or set `provider: chroma` |
 | Thinking "hybrid" means "the LLM picks a search" | Confusing hybrid with agentic | Hybrid = **always** both searches, merged. Agentic = the LLM decides ([page 10](../../docs/concepts/01-rag/10-hybrid-rag.md#hybrid-vs-agentic-who-decides)) |
 | Switching `rag.mode` and expecting the old index to be reused | Semantic and hybrid are **different collections**: the first run in the new mode re-indexes | Expected: indexing runs once per mode |
-| Comparing scores across modes | The `distance` field is a cosine distance in Chroma (lower = better), a similarity in Qdrant dense (higher = better) and an RRF score in hybrid | Only compare ranks within one mode ([known issue 12](roadmap.md#known-issues-from-the-code-review)) |
+| Comparing scores across modes | The `distance` field is a cosine distance in Chroma (lower = better), a similarity in Qdrant dense (higher = better) and an RRF score in hybrid | Only compare ranks within one mode ([known issue 12](roadmap.md#known-issues)) |
 | Using a different embedder to search than to index | Vectors from two models can't be compared: results are random | One `get_embedder()` for both paths (already the case) |
 
 ## Check yourself

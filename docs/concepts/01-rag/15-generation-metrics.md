@@ -178,4 +178,4 @@ The counting metrics: Hit@K, Recall@K, Precision@K, MRR and NDCG (with a golden 
 
 ---
 
-[← Retrieval metrics](14-retrieval-metrics.md) · [Back to learning path](README.md) · Next: [Agentic AI →](../02-agentic-ai/README.md)
+[← Retrieval metrics](14-retrieval-metrics.md) · [Back to learning path](README.md) · Next: [Graph RAG →](../03-graph-rag/README.md)
