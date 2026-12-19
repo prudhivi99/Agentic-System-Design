@@ -1,4 +1,5 @@
 import asyncio
+from contextlib import AsyncExitStack
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -31,7 +32,7 @@ def get_or_create_index():
     return get_indexer()(repo_path)
 
 
-async def initialize(checkpointer):
+async def initialize(checkpointer, mcp_stack):
     """Bootstrap LLM, embedder, index, agent (with MCP tools) and session before the REPL starts."""
     llm = get_llm()
     embedder = get_embedder()
@@ -39,7 +40,7 @@ async def initialize(checkpointer):
     console.print(f"[dim]Embedder: {config['embeddings']['provider']} / {config['embeddings']['model']}[/dim]")
 
     index = get_or_create_index()
-    agent = await build_agent(checkpointer)  # built ONCE, reused for every /ask
+    agent = await build_agent(checkpointer, mcp_stack)  # built ONCE, reused for every /ask
     session_id = get_current_session()
     console.print(f"[dim]Session: {session_id}[/dim]")
     console.print("[green]✓ Ready[/green]\n")
@@ -50,13 +51,21 @@ async def _run_async():
     logger.info("Starting My Claude")
     console.print("\n[bold blue]My Claude[/bold blue] — RAG-powered code assistant")
 
-    # One SQLite connection for the whole run; `async with` closes it on exit.
-    async with AsyncSqliteSaver.from_conn_string(get_checkpointer_db_path()) as checkpointer:
-        llm, embedder, index, agent, session_id = await initialize(checkpointer)
+    # One SQLite connection and one session per MCP server for the whole run.
+    # `async with` closes them all on exit (also on Ctrl+C), so the MCP server processes stop too.
+    async with (
+        AsyncSqliteSaver.from_conn_string(get_checkpointer_db_path()) as checkpointer,
+        AsyncExitStack() as mcp_stack,
+    ):
+        llm, embedder, index, agent, session_id = await initialize(checkpointer, mcp_stack)
         console.print("Type [bold]'/exit'[/bold] to quit\n")
 
         while True:
-            user_input = Prompt.ask("[bold green]>[/bold green]")
+            try:
+                user_input = Prompt.ask("[bold green]>[/bold green]")
+            except (KeyboardInterrupt, EOFError):  # Ctrl+C / Ctrl+D at the prompt = /exit
+                console.print("\n[dim]Goodbye![/dim]")
+                break
 
             if not user_input.strip():
                 continue
@@ -96,7 +105,10 @@ async def _run_async():
 
 
 def run():
-    asyncio.run(_run_async())
+    try:
+        asyncio.run(_run_async())
+    except KeyboardInterrupt:  # Ctrl+C while a question is running: stop without a traceback
+        console.print("\n[dim]Stopped. Goodbye![/dim]")
 
 
 if __name__ == "__main__":

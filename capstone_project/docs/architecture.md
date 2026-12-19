@@ -62,7 +62,7 @@ course:
 
 | File | What it does | Status |
 |---|---|---|
-| `my_claude/main.py` | The chat loop: reads commands (`/ask`, `/show_index`, `/new_session`, `/switch`, `/session`, `/exit`), builds the index and picks the session on start, prints answers as Markdown | ✅ |
+| `my_claude/main.py` | The chat loop: reads commands (`/ask`, `/show_index`, `/new_session`, `/switch`, `/session`, `/exit`), builds the index and picks the session on start, prints answers as Markdown. Opens the SQLite memory and the MCP sessions in one `async with`, so `/exit`, Ctrl+C and Ctrl+D all close them cleanly (no traceback) | ✅ |
 | `my_claude/context/indexers/code_parser.py` | Cuts files into chunks: code with **tree-sitter** (whole functions / classes), text files with a 50-line sliding window (10 lines overlap) | ✅ |
 | `my_claude/context/indexers/factory.py` | `get_indexer()` / `get_index_inspector()`: reads `config.yaml` and returns the Chroma, Qdrant or Qdrant-hybrid version ([how it picks](vector-stores.md#part-3--how-my_claude-picks-one-configyaml)) | ✅ |
 | `my_claude/context/indexers/semantic_chroma.py` | Embeds each chunk with OpenAI and saves it in **ChromaDB** with its file, name, type and lines; `show_index()` | ✅ |
@@ -83,7 +83,7 @@ course:
 | `my_claude/tools/terminal_tools.py` | `@tool`s `run_command`, `run_in_directory`: a shell command, 30 s timeout, small blocklist ([tools](tools.md)) | ✅ |
 | `my_claude/mcp_servers.json` | The MCP servers to start (GitHub, filesystem), with `${GITHUB_TOKEN}` / `${CWD}` placeholders ([MCP](mcp.md)) | ✅ |
 | `my_claude/mcp/mcp_config.py` | `load_mcp_configs()`: reads the JSON, fills `${…}` from `.env` (`${CWD}` = start folder) | ✅ |
-| `my_claude/mcp/mcp_client.py` | `get_mcp_tools()`: `MultiServerMCPClient(..., tool_name_prefix=True)` starts the servers and returns their 40 tools as LangChain tools | ✅ |
+| `my_claude/mcp/mcp_client.py` | `get_mcp_tools(stack)`: opens **one session per server** with `client.session(name)` and keeps it on the `AsyncExitStack` from `main.py`, so each server starts once; `load_mcp_tools(..., tool_name_prefix=True)` returns their 40 tools as LangChain tools. A server that can't start is skipped with a warning ([why](mcp.md#4-why-the-servers-keep-running)) | ✅ |
 | `my_claude/memory/short_term.py` | `get_checkpointer()`: a LangGraph `SqliteSaver` on `.memory/memory.db`; saves every message of each thread. `get_summarization_middleware()`: over `summarize_at_tokens`, older messages become one summary ([memory](memory.md)) | ✅ |
 | `my_claude/memory/session.py` | `get_current_session()`, `new_session()`, `switch_session()`: the `thread_id` (a `uuid4`) kept in `.memory/current_session` | ✅ |
 | graph index (Neo4j) | Calls and imports between functions | phase 4 |

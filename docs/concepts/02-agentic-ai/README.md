@@ -17,6 +17,7 @@ flowchart LR
 | 3 | [Agentic RAG](03-agentic-rag.md) | Classic RAG vs. agentic RAG, explained with our own code. | 10 min |
 | 4 | [Use cases](04-use-cases.md) | Real agent use cases, and when a simple workflow is better. | 15 min |
 | 5 | [MCP](05-mcp.md) | Why tools need a standard; host, client, server; `tools/list`, `tools/call`; stdio vs. Streamable HTTP. | 15 min |
+| 6 | [MCP transports](06-mcp-transports.md) | stdio vs. Streamable HTTP step by step; local vs. remote servers; when to use which, with real examples. | 20 min |
 
 ## The whole idea on one page
 
@@ -47,3 +48,5 @@ flowchart LR
 - [ ] Give one task where an agent is a **bad** idea.
 - [ ] In the 8-step tool call, which steps are Reason, Act and Observe?
 - [ ] What are the MCP host, client and server, and which transport fits a local tool?
+- [ ] Our GitHub server calls github.com. Is it a local or a remote server?
+- [ ] When would you pick a remote MCP server over a local one?

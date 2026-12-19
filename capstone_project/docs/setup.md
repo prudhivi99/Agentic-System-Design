@@ -57,9 +57,9 @@ my_claude starts two MCP servers at start-up ([how it works](mcp.md)). They need
 | `GITHUB_TOKEN` in `.env` | The GitHub server logs in with it | A fine-grained token at <https://github.com/settings/tokens>, only the repos you need |
 | Internet, the **first** time | `npx` downloads both servers (can take a minute) | Later starts are fast |
 
-> ⚠️ If a server can't start (no Node.js, no internet), my_claude doesn't start either today
-> ([issue 33](roadmap.md#known-issues)). To run without MCP for now, empty the `mcp_servers` list in
-> `my_claude/mcp_servers.json` (`"mcp_servers": {}`).
+> ℹ️ If a server can't start (no Node.js, no internet), my_claude still starts: you'll see
+> `WARNING … MCP server 'github' could not start, skipping its tools`, and the other tools work.
+> To turn MCP off completely, empty the list in `my_claude/mcp_servers.json` (`"mcp_servers": {}`).
 
 ## 2. Run it
 

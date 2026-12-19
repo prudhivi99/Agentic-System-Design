@@ -1,6 +1,6 @@
 # 5. MCP: one standard way to plug tools into agents
 
-> ⏱ 15 min · Prerequisites: [Building blocks](02-building-blocks.md) (the 8-step tool call) · [← Use cases](04-use-cases.md) · [Learning path](README.md)
+> ⏱ 15 min · Prerequisites: [Building blocks](02-building-blocks.md) (the 8-step tool call) · [← Use cases](04-use-cases.md) · [Learning path](README.md) · [Transports →](06-mcp-transports.md)
 
 ## In one sentence
 
@@ -88,6 +88,9 @@ the wire changes.
 > 💡 **"MCP servers can run locally too."** Yes, and many do. A local file-system server is just a
 > program on your laptop that the host starts with stdio. Nothing goes over the internet.
 
+> 👉 **When to pick which?** Local or remote, stdio or HTTP, with diagrams, real examples and a
+> decision chart: [MCP transports](06-mcp-transports.md).
+
 ### 3. Where MCP fits in the 8-step tool call
 
 MCP does **not** change the agent loop. It only changes **where the tool list comes from** and
@@ -169,4 +172,4 @@ Animated walkthrough, the files one by one, and what it costs:
 
 ---
 
-[← Use cases](04-use-cases.md) · [Back to learning path](README.md)
+[← Use cases](04-use-cases.md) · [Back to learning path](README.md) · [Next: stdio or HTTP? Local or remote? →](06-mcp-transports.md)

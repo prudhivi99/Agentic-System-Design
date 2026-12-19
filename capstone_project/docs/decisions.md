@@ -34,6 +34,7 @@ change your mind, add a new row instead of deleting the old one; the history is 
 | 25 | Which tools the agent gets | Search only; search + read; search + files + terminal | **Search + 6 file tools + 2 terminal tools** | A coding agent must see exact files, change them and run checks, not only search; the risky ones still need an ask-first guardrail ([why](tools.md)) |
 | 26 | GitHub and filesystem access | Write our own tools, MCP servers | **MCP servers via `langchain-mcp-adapters` (`MultiServerMCPClient`, stdio, started with `npx`)** | 40 ready-made tools with 0 lines of GitHub code; any MCP server can be added in `mcp_servers.json` ([MCP](mcp.md)) |
 | 27 | Sync or async | Keep sync, go async | **Async** (`build_agent`, `ainvoke`, `AsyncSqliteSaver`, `asyncio.run`) | The MCP adapter is async-only; the agent is also built once at start-up instead of per `/ask` |
+| 28 | How long an MCP server lives | `client.get_tools()` (a new session, so a new server program, per tool call), one session per server for the whole run | **One session per server** (`client.session(name)` on an `AsyncExitStack` opened in `main.py`), each server in its own `try` | Each server starts once, not on every tool call; servers can keep state; one broken server no longer stops my_claude; the stack stops them all on exit or Ctrl+C ([MCP](mcp.md#4-why-the-servers-keep-running)) |
 
 ✍️ TODO: add your own rows as you build phases 2–7 (for example: top k, how to merge results,
 which tools the agent gets, how memory is stored).

@@ -23,14 +23,14 @@ Reference specific file names, function names and line numbers in your answers.
 If you cannot find the answer in the codebase, say so explicitly."""
 
 
-async def build_agent(checkpointer):
+async def build_agent(checkpointer, mcp_stack):
     """Create the agent once at start-up: our tools + MCP tools + memory (with summarization).
 
     async because loading MCP tools means starting the MCP servers and asking them for
-    their tool lists, which is async.
+    their tool lists, which is async. mcp_stack keeps those servers running until exit.
     """
     llm = get_llm()
-    mcp_tools = await get_mcp_tools()
+    mcp_tools = await get_mcp_tools(mcp_stack)
     tools = [
         search_codebase,
         run_command,

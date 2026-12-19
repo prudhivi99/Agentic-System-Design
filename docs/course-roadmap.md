@@ -43,7 +43,7 @@ Learning path: [context engineering](concepts/04-context-engineering/README.md) 
 | Agent architectures and execution patterns | 🟡 | [What is an agent?](concepts/02-agentic-ai/01-what-is-an-agent.md) (the ReAct loop), [agent as a tool](concepts/02-agentic-ai/03-agentic-rag.md#an-agent-can-be-a-tool-of-another-agent) |
 | Harness engineering: skills and execution environments | ⚪ | |
 | Tool calling and function orchestration | 🟡 | [Building blocks § tools](concepts/02-agentic-ai/02-building-blocks.md) (the 8-step tool-call flow, animated) |
-| MCP and tool interoperability | 🟡 | [MCP](concepts/02-agentic-ai/05-mcp.md): host, client, server, transports (theory; no code yet) |
+| MCP and tool interoperability | ✅ | [MCP](concepts/02-agentic-ai/05-mcp.md): host, client, server · [Transports](concepts/02-agentic-ai/06-mcp-transports.md): stdio vs. HTTP, local vs. remote · in the capstone: [MCP in my_claude](../capstone_project/docs/mcp.md) |
 | Tool reliability and fallback handling | ⚪ | |
 | Multi-agent architectures | 🟡 | [Use cases § multi-agent](concepts/02-agentic-ai/04-use-cases.md), [agent as a tool](concepts/02-agentic-ai/03-agentic-rag.md#an-agent-can-be-a-tool-of-another-agent) |
 | Human approvals and state persistence | 🟡 | [Building blocks § guardrails](concepts/02-agentic-ai/02-building-blocks.md); call limits in [module 04](../modules/04-hybridrag/README.md) |

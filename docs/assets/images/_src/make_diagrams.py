@@ -2992,12 +2992,12 @@ def capstone_mcp_files():
              "a list, like a shopping list. No secrets: only ${…} placeholders"),
             ("2", "mcp/mcp_config.py", "FILL the ${…}", ['${GITHUB_TOKEN}  →  the token in capstone_project/.env', '${CWD}          →  the folder you started my_claude in'], PINK,
              "so the JSON can be committed safely"),
-            ("3", "mcp/mcp_client.py", "START + ASK", ['client = MultiServerMCPClient(configs, tool_name_prefix=True)', 'tools = await client.get_tools()   # 26 + 14 = 40'], BLUE,
-             "starts each server, asks tools/list, wraps each as a LangChain tool"),
+            ("3", "mcp/mcp_client.py", "START + ASK", ['session = await stack.enter_async_context(client.session(name))   # start ONCE, keep open', 'tools += await load_mcp_tools(session, server_name=name, tool_name_prefix=True)   # 26 + 14'], BLUE,
+             "starts each server once, asks tools/list, wraps each as a LangChain tool; skips a broken server"),
             ("4", "agent/factory.py", "MERGE", ['tools = [search_codebase, …our 8…, *mcp_tools]   # 48', 'create_agent(llm, tools=tools, …)'], GREEN,
              "to the LLM, an MCP tool looks just like ours"),
-            ("5", "main.py", "ONCE, at start-up", ['agent = await build_agent(checkpointer)   # in initialize()', 'response = await agent.ainvoke(...)        # every /ask'], PURPLE,
-             "servers start once, not per question; async because of the pipes")]
+            ("5", "main.py", "ONCE, at start-up", ['async with (AsyncSqliteSaver… as checkpointer, AsyncExitStack() as mcp_stack):', '    agent = await build_agent(checkpointer, mcp_stack)   # in initialize()'], PURPLE,
+             "built once; leaving the block (/exit, Ctrl+C) stops the servers")]
     for i, (n, f, job, code, col, why) in enumerate(rows):
         y = 118 + i * 102
         b += badge(50, y + 42, n, r=18, fill=ORANGE)
@@ -3010,7 +3010,7 @@ def capstone_mcp_files():
         b += t(340, y + 22 + len(code) * 19 + 4, "→ " + why, size=12.5, color=SOFT, italic=True)
         if i < 4:
             b += arrow(50, y + 62, 50, y + 120, width=1.8)
-    svg(W, H, b, "capstone-mcp-files", CAP, "The MCP files in order: mcp_servers.json lists what to start with placeholders; mcp_config.py fills GITHUB_TOKEN from .env and CWD with the current folder; mcp_client.py starts the servers and gets 40 tools with name prefixes; agent/factory.py merges them with our 8 tools; main.py builds the agent once at start-up, async.")
+    svg(W, H, b, "capstone-mcp-files", CAP, "The MCP files in order: mcp_servers.json lists what to start with placeholders; mcp_config.py fills GITHUB_TOKEN from .env and CWD with the current folder; mcp_client.py starts each server once, keeps its session open and gets 40 tools with name prefixes; agent/factory.py merges them with our 8 tools; main.py builds the agent once inside an async with block that stops the servers on exit.")
 
 
 def capstone_mcp_prefix():
@@ -3036,7 +3036,222 @@ def capstone_mcp_prefix():
     svg(W, H, b, "capstone-mcp-prefix", CAP, "Without tool_name_prefix our read_file, write_file and list_directory have the same names as the filesystem server's tools, so one replaces the other. With the prefix they become filesystem_read_file and so on. But there are still two sets of file tools with different argument names, so keeping one set is better.")
 
 
+def _zone(x, y, w, h, label, col, lc):
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="16" fill="{col}" opacity="0.4" stroke="{lc}" stroke-width="1.5" stroke-dasharray="8 6"/>'
+            + t(x + 18, y + 26, label, size=14, weight=800, color=lc))
+
+
+def _pipe(x1, x2, y, col):
+    """A thick 'pipe' between two boxes, with an arrow on it showing the direction."""
+    lo, hi = min(x1, x2), max(x1, x2)
+    out = f'<rect x="{lo}" y="{y - 13}" width="{hi - lo}" height="26" rx="13" fill="{col}" stroke="{INK}" stroke-width="1.4"/>'
+    return out + arrow(x1 + (12 if x2 > x1 else -12), y, x2 - (16 if x2 > x1 else -16), y, width=2.6)
+
+
+def mcp_stdio():
+    W, H = 1100, 650
+    b = title(W, "stdio: the server is a program on YOUR computer", "The host starts it, then they talk through pipes: one line of JSON in, one line out.")
+    b += _zone(30, 115, 1040, 375, "YOUR LAPTOP (no network needed)", GREEN, GOOD)
+    b += note(60, 165, 270, 250, YELLOW, rot=-0.6, tape=False)
+    b += t(195, 200, "HOST", size=20, weight=800, anchor="middle")
+    b += t(195, 224, "my_claude", size=14, anchor="middle", color=SOFT, font=MONO)
+    b += _pillbox(95, 279, 200, 48, "MCP client", "#FFFFFF", size=15, sub="inside the host")
+    b += note(770, 165, 270, 250, ORANGE, rot=0.6, tape=False)
+    b += t(905, 200, "MCP SERVER", size=20, weight=800, anchor="middle")
+    b += t(905, 224, "a child program", size=14, anchor="middle", color=SOFT)
+    b += t(905, 250, ["npx -y @model…/", "server-filesystem"], size=12, anchor="middle", font=MONO)
+    b += t(905, 330, ["started by the host,", "stops when the", "host stops"], size=13, anchor="middle", color=SOFT)
+    # 1 start
+    b += arrow(335, 175, 765, 175, bend=-0.08, color=ACCENT, width=3)
+    b += badge(380, 138, 1) + t(402, 144, "the host STARTS the program", size=14, weight=800)
+    # 2 stdin
+    b += _pipe(330, 770, 260, BLUE)
+    b += badge(360, 232, 2) + t(382, 238, "stdin: requests go IN", size=14, weight=800)
+    b += t(550, 300 - 4, '{"method":"tools/call","params":{"name":"list_directory"…}}', size=11.5, anchor="middle", font=MONO, color=SOFT)
+    # 3 stdout
+    b += _pipe(770, 330, 345, PURPLE)
+    b += badge(360, 384, 3) + t(382, 390, "stdout: answers come OUT", size=14, weight=800)
+    b += t(550, 412, '{"result":{"content":[{"text":"[FILE] auth.py…"}]}}', size=11.5, anchor="middle", font=MONO, color=SOFT)
+    # 4 stderr
+    b += arrow(905, 420, 905, 455, dashed=True, color=SOFT, width=2)
+    b += badge(560, 462, 4) + t(582, 468, "stderr: logs go to your terminal →", size=13.5, weight=800)
+    b += t(825, 470, '"…Server running on stdio"', size=12, font=MONO, color=SOFT)
+    # bottom facts
+    b += note(30, 510, 1040, 120, "#FFFFFF", rot=0, tape=False)
+    rows = [(check, "No URL, no port, no internet between host and server"), (check, "No login: the server runs as YOU, with your files"),
+            (check, "Fast: a pipe on the same machine"), (cross, "Only THIS host can use it (one app, one user)")]
+    for k, (fn, txt) in enumerate(rows):
+        x, y = 60 + (k % 2) * 520, 545 + (k // 2) * 50
+        b += fn(x, y, 0.8) + t(x + 22, y + 5, txt, size=14.5, weight=700)
+    svg(W, H, b, "mcp-stdio", AG, "stdio transport: on your laptop the host (my_claude) starts the MCP server as a child program, sends requests as JSON lines on its stdin, reads answers on its stdout, and the server's logs go to stderr. No network and no login, but only that one host can use it.")
+
+
+def mcp_http():
+    W, H = 1100, 690
+    b = title(W, "Streamable HTTP: the server lives at a URL", "It is already running on another computer. Many apps connect to it over the network.")
+    b += _zone(30, 115, 360, 425, "YOUR LAPTOP / YOUR TEAM", GREEN, GOOD)
+    b += _zone(690, 115, 380, 425, "ANOTHER COMPUTER (cloud)", BLUE, "#1D4ED8")
+    clients = [("my_claude", "session e625…"), ("Claude Desktop", "session a4c8…"), ("a teammate's agent", "session 7f1b…")]
+    for i, (nm, sid) in enumerate(clients):
+        y = 160 + i * 125
+        b += note(55, y, 300, 90, YELLOW, rot=(-0.6, 0.4, -0.3)[i], tape=False)
+        b += t(75, y + 32, "HOST: " + nm, size=15.5, weight=800)
+        b += t(75, y + 55, "MCP client", size=13, color=SOFT)
+        b += t(75, y + 76, sid, size=12, font=MONO, color=ACCENT)
+        b += arrow(360, y + 38, 712, 300 + (i - 1) * 40, width=2.2)
+        b += arrow(712, 312 + (i - 1) * 40, 360, y + 56, width=1.3, dashed=True, color=SOFT)
+    b += note(715, 165, 330, 330, ORANGE, rot=0.5, tape=False)
+    b += t(880, 200, "MCP SERVER", size=20, weight=800, anchor="middle")
+    b += t(880, 225, "always running, run by someone else", size=12.5, anchor="middle", color=SOFT)
+    b += f'<rect x="735" y="242" width="290" height="34" rx="8" fill="#FFFFFF" stroke="{INK}" stroke-width="1.2"/>'
+    b += t(880, 265, "https://api.githubcopilot.com/mcp/", size=12, anchor="middle", font=MONO, weight=700)
+    b += t(880, 345, ["gives each client its own", "session id (one server,", "many clients at once)"], size=13, anchor="middle", color=SOFT)
+    # labels on the arrows
+    b += badge(470, 175, 1) + t(492, 170, "POST /mcp", size=14, weight=800, font=MONO) + t(492, 190, "+ a token or OAuth login", size=12.5, color=SOFT)
+    b += badge(470, 470, 2) + t(492, 465, "the answer comes back:", size=14, weight=800) + t(492, 485, "JSON, or a stream of events", size=12.5, color=SOFT)
+    # bottom facts
+    b += note(30, 560, 1040, 115, "#FFFFFF", rot=0, tape=False)
+    rows = [(check, "Many people and apps share one server"), (check, "Nothing to install: you just need the URL"),
+            (warn, "Needs a login: anyone on the network could call it"), (cross, "Can't see the files on your laptop")]
+    for k, (fn, txt) in enumerate(rows):
+        x, y = 60 + (k % 2) * 520, 595 + (k // 2) * 48
+        b += fn(x, y, 0.8) + t(x + 22, y + 5, txt, size=14.5, weight=700)
+    svg(W, H, b, "mcp-http", AG, "Streamable HTTP transport: the MCP server runs on another computer at a URL such as https://api.githubcopilot.com/mcp/. Several hosts (my_claude, Claude Desktop, a teammate's agent) send POST requests with a token, each gets its own session id, and answers come back as JSON or a stream. Shared and nothing to install, but it needs a login and can't see your laptop's files.")
+
+
+def _laptop(x, y, w, h):
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="{GREEN}" opacity="0.45" stroke="{GOOD}" stroke-width="1.5" stroke-dasharray="7 5"/>'
+            + t(x + 12, y + 22, "your laptop", size=12.5, weight=800, color=GOOD))
+
+
+def _cloud(x, y, w, h, label="internet"):
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="{BLUE}" opacity="0.5" stroke="#1D4ED8" stroke-width="1.5" stroke-dasharray="7 5"/>'
+            + t(x + 12, y + 22, label, size=12.5, weight=800, color="#1D4ED8"))
+
+
+def mcp_three_setups():
+    W, H = 1100, 640
+    b = title(W, "Local or remote? Ask: where does the SERVER run?", "Not where the work happens. Three real setups:")
+    cols = [("A", "Local server, local work", "filesystem server", "my_claude today", GOOD),
+            ("B", "Local server, remote work", "our GitHub server", "my_claude today", GOOD),
+            ("C", "Remote server", "GitHub's hosted server", "an option (issue 28)", "#1D4ED8")]
+    for i, (letter, head, ex, tag, tc) in enumerate(cols):
+        x = 30 + i * 355
+        b += note(x, 115, 330, 505, "#FFFFFF", rot=(-0.4, 0.2, 0.4)[i], tape=False)
+        b += badge(x + 30, 145, letter, r=16, fill=YELLOW)
+        b += t(x + 55, 151, head, size=16.5, weight=800)
+        b += t(x + 165, 177, "e.g. " + ex, size=13, anchor="middle", color=SOFT)
+        b += _laptop(x + 20, 195, 290, 230 if i < 2 else 90)
+        b += _pillbox(x + 45, 228, 240, 42, "my_claude (host)", YELLOW, size=13.5)
+        if i == 0:
+            b += arrow(x + 165, 272, x + 165, 300)
+            b += t(x + 175, 292, "stdio", size=12, font=MONO, color=SOFT)
+            b += _pillbox(x + 45, 302, 240, 42, "filesystem server", ORANGE, size=13.5)
+            b += arrow(x + 165, 346, x + 165, 372)
+            b += _pillbox(x + 45, 374, 240, 40, "📁 project files", "#FFFFFF", size=13.5)
+            txt = ["Everything stays on your", "laptop. No internet,", "no account, no token."]
+        elif i == 1:
+            b += arrow(x + 165, 272, x + 165, 300)
+            b += t(x + 175, 292, "stdio", size=12, font=MONO, color=SOFT)
+            b += _pillbox(x + 45, 302, 240, 42, "GitHub server (npx)", ORANGE, size=13.5)
+            b += _cloud(x + 20, 440, 290, 80)
+            b += _pillbox(x + 60, 470, 210, 38, "api.github.com", "#FFFFFF", size=13.5, mono=True)
+            b += arrow(x + 165, 346, x + 165, 466, width=2.6)
+            b += t(x + 175, 392, ["HTTPS + your", "GITHUB_TOKEN"], size=12, color=SOFT)
+            txt = None
+        else:
+            b += _cloud(x + 20, 300, 290, 220, "GitHub's computers")
+            b += arrow(x + 165, 272, x + 165, 340, width=2.6)
+            b += t(x + 175, 330, "Streamable HTTP", size=12, font=MONO, color=SOFT)
+            b += _pillbox(x + 45, 342, 240, 42, "GitHub MCP server", ORANGE, size=13.5)
+            b += arrow(x + 165, 386, x + 165, 438)
+            b += _pillbox(x + 60, 442, 210, 38, "GitHub's data", "#FFFFFF", size=13.5)
+            txt = None
+        if txt:
+            b += t(x + 165, 470, txt, size=13.5, anchor="middle", weight=700)
+        sub = {0: ["transport: stdio"], 1: ["transport: stdio, but the", "server calls GitHub's API"], 2: ["transport: Streamable HTTP", "nothing installed locally"]}[i]
+        b += t(x + 165, 552, sub, size=13, anchor="middle", color=SOFT)
+        b += t(x + 165, 600, tag, size=13.5, weight=800, anchor="middle", color=tc)
+    svg(W, H, b, "mcp-three-setups", AG, "Three setups. A: local server, local work: my_claude starts the filesystem server over stdio and it reads project files; nothing leaves the laptop. B: local server, remote work: my_claude starts the GitHub server over stdio on the laptop, and that server calls api.github.com with your token. C: remote server: my_claude talks Streamable HTTP to GitHub's hosted MCP server; nothing is installed locally. A and B are my_claude today.")
+
+
+def mcp_local_or_remote():
+    W, H = 1100, 640
+    b = title(W, "Which one should I use?", "Answer two questions, top to bottom.")
+    b += note(270, 115, 560, 90, YELLOW, rot=0, tape=True)
+    b += badge(300, 145, 1)
+    b += t(550, 150, "Does the tool need things that are only", size=17, weight=800, anchor="middle")
+    b += t(550, 174, "on YOUR computer?", size=17, weight=800, anchor="middle")
+    b += t(550, 196, "your files, your terminal, an app running on your laptop", size=13, anchor="middle", color=SOFT)
+    b += note(30, 280, 400, 340, GREEN, rot=-0.6, tape=False)
+    b += t(230, 315, "LOCAL server · stdio", size=19, weight=800, anchor="middle", color=GOOD)
+    ex_l = ["read / write project files", "run tests and shell commands", "git on this repo", "a local database (SQLite file)", "control your browser or IDE"]
+    for k, e in enumerate(ex_l):
+        b += check(60, 352 + k * 38, 0.65) + t(78, 357 + k * 38, e, size=14.5)
+    b += t(230, 600, "private · fast · no login", size=13.5, weight=800, anchor="middle", color=SOFT)
+    b += arrow(380, 205, 260, 275, width=2.6) + t(285, 240, "YES", size=15, weight=800, color=GOOD)
+    b += arrow(700, 205, 720, 245, width=2.6) + t(722, 232, "NO", size=15, weight=800, color=BAD)
+    b += note(470, 250, 600, 92, YELLOW, rot=0.3, tape=False)
+    b += badge(500, 280, 2)
+    b += t(780, 283, "Do many people or apps need the same server,", size=15.5, weight=800, anchor="middle")
+    b += t(780, 306, "or does the provider keep the code and secrets?", size=15.5, weight=800, anchor="middle")
+    b += t(780, 328, "e.g. a company tool, a SaaS like Slack or Jira", size=13, anchor="middle", color=SOFT)
+    b += note(470, 385, 330, 235, BLUE, rot=0.5, tape=False)
+    b += t(635, 418, "REMOTE server · HTTP", size=18, weight=800, anchor="middle", color="#1D4ED8")
+    ex_r = ["GitHub's hosted server", "Slack, Jira, Notion", "the company database", "web search"]
+    for k, e in enumerate(ex_r):
+        b += check(500, 455 + k * 36, 0.65) + t(518, 460 + k * 36, e, size=14.5)
+    b += t(635, 603, "shared · nothing to install · login", size=12.5, weight=800, anchor="middle", color=SOFT)
+    b += arrow(640, 342, 640, 382, width=2.4) + t(650, 370, "YES", size=14, weight=800, color=GOOD)
+    b += note(830, 385, 240, 235, "#FFFFFF", rot=-0.5, tape=False)
+    b += t(950, 418, "Either works", size=18, weight=800, anchor="middle")
+    b += t(950, 455, ["Start local: it's the", "simplest (one line in", "mcp_servers.json).", "", "Move to remote when", "other people or apps", "need it too."], size=13.5, anchor="middle")
+    b += arrow(960, 342, 950, 382, width=2.4) + t(968, 370, "NO", size=14, weight=800, color=BAD)
+    svg(W, H, b, "mcp-local-or-remote", AG, "Decision: 1. Does the tool need things only on your computer (files, terminal, a local app)? Yes: a local server with stdio, e.g. project files, tests and shell commands, git, a SQLite file, your browser. No: 2. Do many people or apps need the same server, or does the provider keep the code and secrets? Yes: a remote server with Streamable HTTP, e.g. GitHub's hosted server, Slack, Jira, Notion, a company database, web search. No: either works; start local and move to remote when others need it.")
+
+
+def capstone_mcp_sessions():
+    W, H = 1100, 560
+    b = title(W, "Start the server once, or on every tool call?", "Same 3 tool calls, two ways of using MultiServerMCPClient.")
+    def step(x, y, w, label, col):
+        return f'<rect x="{x}" y="{y}" width="{w}" height="34" rx="7" fill="{col}" stroke="{INK}" stroke-width="1.2"/>' + t(x + w / 2, y + 22, label, size=12.5, weight=700, anchor="middle")
+    for i, (x, head, hc, sub) in enumerate([(30, "BEFORE: client.get_tools()", BAD, "a new session for each tool call"),
+                                            (565, "NOW: one session per server", GOOD, "opened at start-up, closed on /exit")]):
+        b += note(x, 115, 505, 345, "#FFFFFF", rot=(-0.4, 0.4)[i], tape=False)
+        b += t(x + 252, 148, head, size=17, weight=800, anchor="middle", color=hc, font=MONO if i == 0 else FONT)
+        b += t(x + 252, 170, sub, size=13, anchor="middle", color=SOFT)
+        if i == 0:
+            rows = [("start-up", ["start", "hello", "tools/list", "stop"]), ("call 1", ["start", "hello", "call", "stop"]),
+                    ("call 2", ["start", "hello", "call", "stop"]), ("call 3", ["start", "hello", "call", "stop"])]
+            for r, (lab, steps) in enumerate(rows):
+                y = 195 + r * 52
+                b += t(x + 20, y + 22, lab, size=13, weight=800)
+                for k, s in enumerate(steps):
+                    col = ORANGE if s == "start" else (GREEN if s in ("call", "tools/list") else "#FFFFFF")
+                    b += step(x + 100 + k * 98, y, 90, s, col)
+            b += cross(x + 40, 425, 0.8) + t(x + 62, 431, "4 server starts. Each start can take seconds.", size=14, weight=800)
+        else:
+            b += step(x + 20, 195, 90, "start", ORANGE) + step(x + 118, 195, 90, "hello", "#FFFFFF") + step(x + 216, 195, 90, "tools/list", GREEN)
+            b += t(x + 330, 217, "← once, in initialize()", size=12.5, color=SOFT)
+            b += f'<line x1="{x + 65}" y1="232" x2="{x + 65}" y2="386" stroke="{ORANGE}" stroke-width="5" stroke-dasharray="2 6" stroke-linecap="round"/>'
+            for r in range(3):
+                y = 247 + r * 52
+                b += step(x + 118, y, 90, f"call {r + 1}", GREEN)
+                b += t(x + 220, y + 22, "the server is already running", size=12.5, color=SOFT)
+            b += step(x + 20, 390, 90, "stop", "#FFFFFF") + t(x + 120, 412, "← when you type /exit (or Ctrl+C)", size=12.5, color=SOFT)
+            b += check(x + 40, 445, 0.8) + t(x + 62, 451, "1 server start. Calls took 0.00–0.02 s in our test.", size=14, weight=800)
+    b += note(30, 478, 1040, 66, YELLOW, rot=0, tape=False)
+    b += t(550, 505, "How we noticed: \"GitHub MCP Server running on stdio\" was printed AGAIN in the middle of a question.", size=14, weight=800, anchor="middle")
+    b += t(550, 528, "That line is printed each time a server starts. Now it appears once per server, at start-up.", size=14, anchor="middle")
+    svg(W, H, b, "capstone-mcp-sessions", CAP, "Before: client.get_tools() made a new session for each tool call, so 3 calls meant 4 server starts (start-up plus one per call), each start, hello, call, stop. Now: one session per server, started once in initialize(), used for every call, and stopped on /exit or Ctrl+C. One start; calls took 0.00 to 0.02 seconds in our test.")
+
+
 if __name__ == "__main__":
+    mcp_stdio()
+    mcp_http()
+    mcp_three_setups()
+    mcp_local_or_remote()
+    capstone_mcp_sessions()
     capstone_mcp_big_picture()
     capstone_mcp_files()
     capstone_mcp_prefix()
